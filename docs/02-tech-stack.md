@@ -1,0 +1,107 @@
+# 02 - Tech Stack
+
+## Dependensi Runtime (`package.json`)
+
+| Paket | Versi | Fungsi |
+| --- | --- | --- |
+| `next` | `16.4.6` | Framework React full-stack (App Router, Route Handler, Turbopack) |
+| `react` | `19.3.0` | Library UI |
+| `react-dom` | `19.3.0` | Renderer DOM React |
+| `mysql2` | `^3.26.6` | Driver MySQL, dipakai via `mysql2/promise` |
+| `express` | `^5.3.0` | Terpasang tetapi **tidak digunakan** di kode sumber |
+
+## Dependensi Pengembangan
+
+| Paket | Versi | Fungsi |
+| --- | --- | --- |
+| `tailwindcss` | `4.3.3` | Utility CSS v4 |
+| `@tailwindcss/turbopack` | `4.3.3` | Loader CSS Tailwind untuk Turbopack |
+| `typescript` | `^5` | Bahasa dan type checker |
+| `eslint` | `^9` | Linter |
+| `eslint-config-next` | `16.4.6` | Aturan lint Next.js |
+| `@types/node` | `^20` | Tipe Node.js |
+| `@types/react`, `@types/react-dom` | `^19` | Tipe React |
+| `@types/express` | `^5.0.6` | Tipe Express (tidak terpakai) |
+
+## Infrastruktur dan Layanan
+
+| Komponen | Teknologi | Catatan |
+| --- | --- | --- |
+| Runtime | Node.js 20+ | Disarankan versi LTS |
+| Database | MySQL `8.4.3` (Laragon) | Host default `127.0.0.1:3306` |
+| DB client | `mysql2/promise` connection pool | Pool singleton di `src/lib/db.ts` |
+| Auth hash | `node:crypto` `scryptSync` | Salt acak 16 byte, key 64 byte |
+| Sesi | Tabel `admin_sessions` + cookie | Cookie `os_session`, `httpOnly`, `sameSite: lax` |
+| Styling | Tailwind CSS v4 + CSS kustom | Animasi di `src/app/globals.css` |
+| Aset statis | Folder `public/ui/` | Logo, wordmark, batik, ilustrasi |
+
+## Konfigurasi Next.js (`next.config.ts`)
+
+```ts
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+  allowedDevOrigins: ["*.trycloudflare.com"],
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+```
+
+Implikasi utama:
+
+- `cacheComponents: true` (Next.js 16): Route Handler `GET` yang membaca database wajib memanggil `await connection()` dari `next/server`. Route dinamis yang memakai `useParams()` di komponen klien dibungkus `<Suspense>`.
+- `partialPrefetching: true`: prefetch parsial untuk navigasi.
+- `allowedDevOrigins: ["*.trycloudflare.com"]`: mengizinkan aset dev dan WebSocket HMR (`/_next/hmr`) diakses lewat hostname Cloudflare Quick Tunnel. Tanpa ini dev server membalas `Unauthorized` pada upgrade WebSocket sehingga HMR gagal di balik tunnel. Wildcard `*` cocok untuk tepat satu label hostname (contoh `xxx-yyy.trycloudflare.com`).
+- `turbopack.rules`: semua `*.css` diproses oleh loader `@tailwindcss/turbopack`.
+
+## Konfigurasi TypeScript (`tsconfig.json`)
+
+- `strict: true`, `noEmit: true`, `moduleResolution: "bundler"`, `jsx: "react-jsx"`.
+- Alias path `@/*` -> `./src/*`.
+- `target: "ES2017"`, `lib: ["dom", "dom.iterable", "esnext"]`.
+
+## Skrip npm
+
+| Skrip | Perintah | Fungsi |
+| --- | --- | --- |
+| `dev` | `next dev` | Server pengembangan di `http://localhost:3000` |
+| `build` | `next build` | Build produksi |
+| `start` | `next start` | Menjalankan hasil build produksi |
+| `lint` | `eslint` | Pemeriksaan lint |
+| `db:setup` | `node scripts/init-db.mjs` | Inisialisasi database, kolom tambahan, dan seed |
+
+Catatan Windows PowerShell: bila `npm.ps1` terblokir execution policy, jalankan lewat `cmd /c "npm run lint && npm run build"`.
+
+## Variabel Environment
+
+Contoh di `.env.example`, disalin ke `.env.local` (diabaikan Git):
+
+```env
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=oceanic_sails_admin
+```
+
+Dibaca oleh:
+
+- `src/lib/db.ts` (koneksi pool, fallback ke nilai default yang sama).
+- `scripts/init-db.mjs` (membaca `.env.local` manual tanpa library `dotenv`).
+
+## Yang Tidak Ada dalam Stack
+
+- Tidak ada ORM (Prisma/Drizzle), query builder, atau framework migrasi.
+- Tidak ada state manager global (Redux/Zustand/TanStack Query); state memakai `useState`/`useMemo` lokal.
+- Tidak ada library UI komponen (MUI/Shadcn/Radix); seluruh UI memakai Tailwind dan SVG kustom.
+- Tidak ada library ikon; ikon ditulis sebagai SVG inline.
+- Tidak ada library peta (Leaflet/Mapbox); peta/radar adalah SVG kustom.
+- Tidak ada library grafik (Recharts/Chart.js); grafik/sparkline berupa SVG/CSS manual.
+- Tidak ada library email/OCR/upload file; semuanya simulasi UI.
+- Tidak ada framework test dan tidak ada folder test.

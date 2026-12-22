@@ -1,0 +1,125 @@
+import { NextResponse } from "next/server";
+import type { RowDataPacket } from "mysql2/promise";
+import {
+  createAdminSession,
+  SESSION_COOKIE_NAME,
+  verifySecret,
+} from "@/lib/auth";
+import { execSql, queryRows, recordActivity } from "@/lib/db";
+
+interface AdminRow extends RowDataPacket {
+  id: number;
+  admin_code: string;
+  full_name: string;
+  initials: string;
+  role:
+    | "Super Admin"
+    | "Admin Pelabuhan"
+    | "Operator Dermaga"
+    | "Petugas TPI & Keuangan";
+  password_hash: string;
+  is_active: number;
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json()) as {
+      adminId?: string;
+      password?: string;
+      rememberMe?: boolean;
+    };
+
+    const adminId = (body.adminId ?? "").trim();
+    const password = body.password ?? "";
+    const rememberMe = Boolean(body.rememberMe);
+
+    if (!adminId || !password) {
+      return NextResponse.json(
+        { error: "ID Admin dan Kata Sandi wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    const rows = await queryRows<AdminRow>(
+      `SELECT id, admin_code, full_name, initials, role, password_hash, is_active
+       FROM admins
+       WHERE LOWER(admin_code) = LOWER(?)
+       LIMIT 1`,
+      [adminId]
+    );
+
+    if (rows.length === 0) {
+      return NextResponse.json(
+        { error: "ID Admin atau kata sandi tidak sesuai." },
+        { status: 401 }
+      );
+    }
+
+    const admin = rows[0];
+    if (!admin.is_active) {
+      return NextResponse.json(
+        { error: "Akun admin ini sedang dinonaktifkan." },
+        { status: 403 }
+      );
+    }
+
+    if (!verifySecret(password, admin.password_hash)) {
+      return NextResponse.json(
+        { error: "ID Admin atau kata sandi tidak sesuai." },
+        { status: 401 }
+      );
+    }
+
+    const { token, maxAgeSeconds } = await createAdminSession(
+      admin.id,
+      rememberMe
+    );
+
+    await execSql("UPDATE admins SET last_login_at = NOW() WHERE id = ?", [
+      admin.id,
+    ]);
+    await recordActivity(
+      admin.full_name,
+      `Login ke Panel Admin (${admin.admin_code})`,
+      "Login"
+    );
+
+    const response = NextResponse.json({
+      ok: true,
+      admin: {
+        id: admin.id,
+        adminCode: admin.admin_code,
+        fullName: admin.full_name,
+        initials: admin.initials,
+        role: admin.role,
+      },
+    });
+
+    response.cookies.set(SESSION_COOKIE_NAME, token, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: maxAgeSeconds,
+    });
+
+    return response;
+  } catch (error) {
+    const code =
+      error && typeof error === "object" && "code" in error
+        ? String((error as { code?: string }).code)
+        : "";
+    if (code === "ECONNREFUSED") {
+      return NextResponse.json(
+        {
+          error: "Tidak dapat terhubung",
+        },
+        { status: 503 }
+      );
+    }
+    return NextResponse.json(
+      { error: "Terjadi kesalahan saat memverifikasi login." },
+      { status: 500 }
+    );
+  }
+}

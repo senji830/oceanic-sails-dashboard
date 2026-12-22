@@ -1,0 +1,332 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    background-color: #f5f7fb;
+    color: #0f172a;
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  a,
+  select,
+  input[type="checkbox"] {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #1668e3;
+    outline-offset: 2px;
+  }
+}
+
+@keyframes radar-sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes sos-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 0.2;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes route-bar {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  65% {
+    transform: scaleX(0.88);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nav-indicator-in {
+  from {
+    transform: scaleY(0.15);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes nav-pill-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tab-switch {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes route-flow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes beacon-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.animate-radar-sweep {
+  animation: radar-sweep 12s linear infinite;
+}
+
+.animate-sos-pulse {
+  animation: sos-pulse 2.2s ease-in-out infinite;
+}
+
+.animate-page-enter {
+  animation: page-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.animate-route-bar {
+  transform-origin: left center;
+  animation: route-bar 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-drawer-in {
+  animation: drawer-in 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.animate-backdrop-in {
+  animation: backdrop-in 240ms ease-out backwards;
+}
+
+.animate-nav-indicator {
+  transform-origin: center;
+  animation: nav-indicator-in 340ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.animate-nav-pill {
+  animation: nav-pill-in 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.animate-modal-in {
+  animation: modal-in 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.animate-fade-up {
+  animation: fade-up 440ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.animate-tab-switch {
+  animation: tab-switch 340ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.animate-route-flow {
+  animation: route-flow 1.6s linear infinite;
+}
+
+.animate-beacon-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beacon-ring 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Purposeful staggered entrance for direct page blocks inside AdminShell main */
+.page-stagger > * > *:nth-child(1) {
+  animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 0ms backwards;
+}
+.page-stagger > * > *:nth-child(2) {
+  animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 70ms backwards;
+}
+.page-stagger > * > *:nth-child(3) {
+  animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 140ms backwards;
+}
+.page-stagger > * > *:nth-child(4) {
+  animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 210ms backwards;
+}
+.page-stagger > * > *:nth-child(5) {
+  animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 280ms backwards;
+}
+.page-stagger > * > *:nth-child(n + 6) {
+  animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 340ms backwards;
+}
+
+/* Staggered grid card reveal */
+.stagger-grid > *:nth-child(1) {
+  animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 40ms backwards;
+}
+.stagger-grid > *:nth-child(2) {
+  animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 110ms backwards;
+}
+.stagger-grid > *:nth-child(3) {
+  animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 180ms backwards;
+}
+.stagger-grid > *:nth-child(4) {
+  animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 250ms backwards;
+}
+.stagger-grid > *:nth-child(n + 5) {
+  animation: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) 310ms backwards;
+}
+
+.card-interactive {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 220ms ease;
+}
+
+.card-interactive:hover {
+  transform: translateY(-3px);
+  border-color: #bfd6ff;
+  box-shadow: 0 12px 24px -8px rgba(22, 104, 227, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-radar-sweep,
+  .animate-sos-pulse,
+  .animate-route-flow,
+  .animate-beacon-ring {
+    animation: none !important;
+  }
+  .animate-page-enter,
+  .animate-fade-up,
+  .animate-tab-switch,
+  .animate-modal-in,
+  .animate-slide-in-right,
+  .page-stagger > * > *,
+  .stagger-grid > * {
+    animation: backdrop-in 150ms ease-out backwards !important;
+  }
+  .card-interactive:hover {
+    transform: none;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
