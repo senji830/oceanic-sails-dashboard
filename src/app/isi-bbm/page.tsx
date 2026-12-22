@@ -1728,11 +1728,19 @@ function IsiBbmContent() {
                           : ""}
                       </p>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full bg-[#EFF6FF] border border-[#DBEAFE] text-[#1668E3] text-[11px] font-semibold">
-                      {activeApprovedRecord.status === "Sudah cair"
-                        ? "Sudah Cair"
-                        : `Est. Cair ${activeApprovedRecord.disburseEstimate.split("·")[0].trim()}`}
-                    </span>
+                    <div className="flex items-center gap-2.5">
+                      <span className="px-2.5 py-1 rounded-full bg-[#EFF6FF] border border-[#DBEAFE] text-[#1668E3] text-[11px] font-semibold">
+                        {activeApprovedRecord.status === "Sudah cair"
+                          ? "Sudah Cair"
+                          : `Est. Cair ${activeApprovedRecord.disburseEstimate.split("·")[0].trim()}`}
+                      </span>
+                      <Link
+                        href={`/isi-bbm/${encodeURIComponent(activeApprovedRecord.id)}`}
+                        className="text-[12px] font-semibold text-[#1668E3] hover:underline whitespace-nowrap"
+                      >
+                        Detail Lengkap &rarr;
+                      </Link>
+                    </div>
                   </div>
 
                   <FuelReimburseStepper
@@ -2050,7 +2058,15 @@ function IsiBbmContent() {
                         {activeRejectedRecord.rejectedBy ?? "Menunggu tindak lanjut"}
                       </p>
                     </div>
-                    <FuelStatusBadge status={activeRejectedRecord.status} />
+                    <div className="flex items-center gap-2.5">
+                      <FuelStatusBadge status={activeRejectedRecord.status} />
+                      <Link
+                        href={`/isi-bbm/${encodeURIComponent(activeRejectedRecord.id)}`}
+                        className="text-[12px] font-semibold text-[#1668E3] hover:underline whitespace-nowrap"
+                      >
+                        Detail Lengkap &rarr;
+                      </Link>
+                    </div>
                   </div>
 
                   <div className="rounded-[10px] bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 mb-4">
@@ -2212,17 +2228,25 @@ function IsiBbmContent() {
                         </span>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        triggerToast(
-                          `Pengingat klarifikasi dikirim ke ${openClarifyRecord.skipperName}.`
-                        )
-                      }
-                      className="mt-3 w-full h-[36px] rounded-[10px] bg-white border border-[#1668E3] text-[#1668E3] hover:bg-[#EFF6FF] text-[12px] font-semibold"
-                    >
-                      Kirim Pengingat Klarifikasi ke Nahkoda
-                    </button>
+                    <div className="mt-3 flex flex-col gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          triggerToast(
+                            `Pengingat klarifikasi dikirim ke ${openClarifyRecord.skipperName}.`
+                          )
+                        }
+                        className="w-full h-[36px] rounded-[10px] bg-white border border-[#1668E3] text-[#1668E3] hover:bg-[#EFF6FF] text-[12px] font-semibold"
+                      >
+                        Kirim Pengingat Klarifikasi ke Nahkoda
+                      </button>
+                      <Link
+                        href={`/isi-bbm/${encodeURIComponent(openClarifyRecord.id)}`}
+                        className="w-full h-[34px] rounded-[10px] bg-[#F8FAFC] border border-[#DCE5F2] hover:bg-[#EFF6FF] text-[#0F172A] text-[11.5px] font-semibold flex items-center justify-center"
+                      >
+                        Tinjau Detail {openClarifyRecord.id} &rarr;
+                      </Link>
+                    </div>
                   </div>
                 )}
 

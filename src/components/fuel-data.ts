@@ -1024,24 +1024,32 @@ export function formatFuelL(value: number): string {
 
 export interface FuelDetailMeta {
   skipperId: string;
+  callSign: string;
   vesselSpec: string;
+  tankSummary: string;
   tripCode: string;
   dockLabel: string;
   coordsDms: string;
   coordsDecimal: string;
   zoneArea: string;
   zoneDistance: string;
+  zoneDistanceTone: "ok" | "warn" | "bad";
   gpsAccuracy: string;
   fuelTypeLabel: string;
   notaInvCode: string;
   notaFileMeta: string;
+  ocrStatus: string;
   meterFileMeta: string;
+  exifTime: string;
   photoFileMeta: string;
   photoExifCoords: string;
   photoHullNote: string;
+  photoRecommendation: string;
   notaDesc: string;
   meterDesc: string;
   photoDesc: string;
+  routeValidation: string;
+  disburseBatch: string;
 }
 
 export function findFuelRecordById(
@@ -1062,27 +1070,27 @@ export function getFuelDetailMeta(record: FuelRecord): FuelDetailMeta {
   const isSea = record.station.includes("laut");
 
   const defaultCoordsDms = isLogending
-    ? "7°42'51\" LS 109°23'14\" BT"
+    ? "7°44'02\" LS 109°23'40\" BT"
     : isPangandaran
     ? "7°41'09\" LS 108°39'42\" BT"
     : isSea
-    ? "8°09'22\" LS 109°04'18\" BT"
+    ? "6°51'48\" LS 109°08'12\" BT"
     : "7°44'18\" LS 109°00'52\" BT";
 
   const defaultCoordsDec = isLogending
-    ? "-7.714167, 109.387222"
+    ? "-7.733889, 109.394444"
     : isPangandaran
     ? "-7.685833, 108.661667"
     : isSea
-    ? "-8.156111, 109.071667"
+    ? "-6.863333, 109.136667"
     : "-7.738333, 109.014444";
 
   const dockLabel = isLogending
-    ? "SPBN Logending (Dermaga Timur)"
+    ? "SPBN Logending (Dermaga 1)"
     : isPangandaran
     ? "SPBN Pangandaran (Dermaga 1)"
     : isSea
-    ? "Pengisian di laut (Transfer kapal)"
+    ? "SPBN Tegal (Dermaga B11)"
     : "SPBN PPS Cilacap (Dermaga 3)";
 
   const invSuffix = record.id.replace(/[^0-9]/g, "") || "0149";
@@ -1094,36 +1102,143 @@ export function getFuelDetailMeta(record: FuelRecord): FuelDetailMeta {
   if (record.id === "BBM-0149") {
     return {
       skipperId: "NKH-0084",
+      callSign: "YDB4412",
       vesselSpec: "KM Nusantara (GT 35)",
+      tankSummary: "1.600 L · Sisa 22% sebelum isi",
       tripCode: "Trip TRP-208",
       dockLabel,
-      coordsDms: defaultCoordsDms,
-      coordsDecimal: defaultCoordsDec,
+      coordsDms: "7°44'18\" LS 109°00'52\" BT",
+      coordsDecimal: "-7.738333, 109.014444",
       zoneArea: `${record.zoneLabel} · Perairan Selatan`,
       zoneDistance: "18,4 km (Sesuai rute)",
+      zoneDistanceTone: "ok",
       gpsAccuracy: "Akurasi GPS: 4 m",
       fuelTypeLabel: "Solar Subsidi · Flowmeter cocok",
       notaInvCode: "No. inv: SPBN-CLP-261221-09",
       notaFileMeta: "Struk Cetak + Foto (1,8 MB)",
+      ocrStatus: "Terbaca 99,2%",
       meterFileMeta: "Foto Kamera + EXIF (2,4 MB)",
+      exifTime: "21 Des · 14:19 WIB",
       photoFileMeta: "Foto Jarak Jauh (1,1 MB)",
       photoExifCoords: "7°44'19\" LS 109°00'50\" BT",
       photoHullNote: "Sebagian tertutup terpal",
+      photoRecommendation: "Perlu kejelasan foto",
       notaDesc: `Stempel ${record.station}, rincian liter, dan harga satuan terbaca jelas.`,
       meterDesc: `Layar totalizer pengisian menunjukkan ${meterVal} L dengan timestamp selaras nota.`,
-      photoDesc: `Posisi kapal berada di area ${record.station}, namun tulisan lambung ${record.vesselCode} perlu diperjelas.`,
+      photoDesc: `Posisi kapal berada di area ${record.station}, namun tulisan lambung ${record.vesselCode} sebagian tertutup terpal.`,
+      routeValidation: "Cocok (Dalam Radius)",
+      disburseBatch: "#TRF-2612-09",
+    };
+  }
+
+  if (record.id === "BBM-0138") {
+    return {
+      skipperId: "NKH-0062",
+      callSign: "YDB4480",
+      vesselSpec: "KM Mina Sejati (GT 40 · 260 PK)",
+      tankSummary: "2.200 L · Sisa 15% sebelum isi",
+      tripCode: "Trip TRP-198",
+      dockLabel: "SPBN Logending (Dermaga 1)",
+      coordsDms: "7°44'02\" LS 109°23'40\" BT",
+      coordsDecimal: "-7.733889, 109.394444",
+      zoneArea: "Zona ZT-04 · Perairan Tenggara",
+      zoneDistance: "24,8 km (Luar rute normal)",
+      zoneDistanceTone: "bad",
+      gpsAccuracy: "Akurasi GPS: 4 m",
+      fuelTypeLabel: "Selisih -180 L (-10% melebihi batas)",
+      notaInvCode: "No: INV-LGD-261220-12",
+      notaFileMeta: "Struk Cetak (1,9 MB)",
+      ocrStatus: "Terbaca 98,1%",
+      meterFileMeta: "Foto Kamera (2,6 MB)",
+      exifTime: "20 Des · 09:17 WIB",
+      photoFileMeta: "Foto Dermaga (1,5 MB)",
+      photoExifCoords: "7°44'02\" LS 109°23'40\" BT",
+      photoHullNote: "KPL-0138 terbaca",
+      photoRecommendation: "Tidak ada masalah",
+      notaDesc: "Tertera 1.800 L, namun tidak cocok dengan angka flowmeter.",
+      meterDesc: "Selisih -180 L (-10%) melebihi batas toleransi maks. 2%.",
+      photoDesc: "Kapal terkonfirmasi sandar di SPBN Logending saat pengisian.",
+      routeValidation: "Di Luar Rute Utama",
+      disburseBatch: "#TRF-DITOLAK-01",
+    };
+  }
+
+  if (record.id === "BBM-0141") {
+    return {
+      skipperId: "NKH-0045",
+      callSign: "YDB4501",
+      vesselSpec: "KM Samudra Jaya (GT 32 · 220 PK)",
+      tankSummary: "2.000 L · Sisa 20% sebelum isi",
+      tripCode: "Trip TRP-202",
+      dockLabel: "SPBN Pel. Semarang (Dermaga 4)",
+      coordsDms: "6°54'12\" LS 110°24'30\" BT",
+      coordsDecimal: "-6.903333, 110.408333",
+      zoneArea: "Zona ZT-02 · Laut Jawa Utara",
+      zoneDistance: "8,6 km (Sesuai rute)",
+      zoneDistanceTone: "ok",
+      gpsAccuracy: "Akurasi GPS: 4 m",
+      fuelTypeLabel: "Flowmeter cocok (0,0% selisih)",
+      notaInvCode: "No: INV-SMG-261217-08",
+      notaFileMeta: "Dokumen PDF (1,2 MB)",
+      ocrStatus: "Valid (99,8%)",
+      meterFileMeta: "Foto Kamera (2,3 MB)",
+      exifTime: "17 Des · 11:14 WIB",
+      photoFileMeta: "Foto Dermaga (1,7 MB)",
+      photoExifCoords: "6°54'12\" LS 110°24'30\" BT",
+      photoHullNote: "KPL-0141 terverifikasi",
+      photoRecommendation: "Lengkap & valid",
+      notaDesc: "Seluruh data nota telah diverifikasi & disetujui Keuangan.",
+      meterDesc: "Angka flowmeter identik dengan nota resmi SPBN Semarang.",
+      photoDesc: "Kapal sandar di dermaga 4, semua persyaratan telah terpenuhi.",
+      routeValidation: "Cocok (Dalam Radius)",
+      disburseBatch: "#TRF-2612-04",
+    };
+  }
+
+  if (record.id === "BBM-0134") {
+    return {
+      skipperId: "NKH-0073",
+      callSign: "YDB4471",
+      vesselSpec: "KM Cahaya Bahari (GT 18 · 120 PK)",
+      tankSummary: "1.000 L · Sisa 24% sebelum isi",
+      tripCode: "Trip TRP-204",
+      dockLabel: "SPBN Tegal (Dermaga B11)",
+      coordsDms: "6°51'48\" LS 109°08'12\" BT",
+      coordsDecimal: "-6.863333, 109.136667",
+      zoneArea: "Zona ZT-03 · Perairan Utara",
+      zoneDistance: "14,2 km (Sesuai rute)",
+      zoneDistanceTone: "ok",
+      gpsAccuracy: "Akurasi GPS: 4 m",
+      fuelTypeLabel: "Tanpa foto flowmeter · Cek ulang",
+      notaInvCode: "Tanpa nomor seri cetak",
+      notaFileMeta: "Foto Nota (0,9 MB)",
+      ocrStatus: "Terbaca 72,0%",
+      meterFileMeta: "Tidak diunggah",
+      exifTime: "-",
+      photoFileMeta: "Foto Dermaga (1,1 MB)",
+      photoExifCoords: "6°51'48\" LS 109°08'12\" BT",
+      photoHullNote: "KPL-0134 terlihat",
+      photoRecommendation: "Perlu klarifikasi",
+      notaDesc: "Nota tulis tangan; harga Rp 15.000/L di atas batas subsidi.",
+      meterDesc: "Wajib melampirkan bukti foto meteran atau surat keterangan.",
+      photoDesc: "Kapal berlindung akibat cuaca buruk, menunggu berita acara.",
+      routeValidation: "Cocok (Area Dermaga)",
+      disburseBatch: "#KLARIF-2612-02",
     };
   }
 
   return {
     skipperId: `NKH-00${invSuffix.slice(-2)}`,
+    callSign: `YDB4${invSuffix.slice(-3)}`,
     vesselSpec: `${record.vesselName} (GT 30)`,
+    tankSummary: "1.800 L · Sisa 28% sebelum isi",
     tripCode: record.scheduleRef ?? `Trip TRP-${invSuffix}`,
     dockLabel,
     coordsDms: defaultCoordsDms,
     coordsDecimal: defaultCoordsDec,
     zoneArea: `${record.zoneLabel} · Perairan Selatan`,
     zoneDistance: isLogending ? "41,2 km" : isPangandaran ? "78,0 km" : "18,4 km",
+    zoneDistanceTone: record.status === "Ditolak" ? "bad" : "ok",
     gpsAccuracy: "Akurasi GPS: 5 m",
     fuelTypeLabel:
       record.pricePerL > FUEL_PRICE_LIMIT
@@ -1131,9 +1246,11 @@ export function getFuelDetailMeta(record: FuelRecord): FuelDetailMeta {
         : "Solar Subsidi · Terpantau",
     notaInvCode: `No. inv: SPBN-CLP-2612-${invSuffix}`,
     notaFileMeta: "Struk Cetak + Foto (1,6 MB)",
+    ocrStatus: record.hasNota ? "Valid (99,1%)" : "Tidak terbaca",
     meterFileMeta: record.hasMeter
       ? "Foto Kamera + EXIF (2,1 MB)"
       : "Belum dilampirkan",
+    exifTime: record.hasMeter ? record.dateTime : "-",
     photoFileMeta: record.hasPhoto
       ? "Foto Jarak Dekat (1,9 MB)"
       : "Foto belum lengkap / kurang jelas",
@@ -1141,6 +1258,7 @@ export function getFuelDetailMeta(record: FuelRecord): FuelDetailMeta {
     photoHullNote: record.hasPhoto
       ? "Nama lambung terbaca jelas"
       : "Perlu foto ulang papan nama",
+    photoRecommendation: record.hasPhoto ? "Lengkap & valid" : "Perlu klarifikasi",
     notaDesc: record.hasNota
       ? `Stempel ${record.station}, rincian liter, dan nominal terbaca jelas.`
       : "Nota pengisian belum dilampirkan oleh nahkoda.",
@@ -1150,6 +1268,9 @@ export function getFuelDetailMeta(record: FuelRecord): FuelDetailMeta {
     photoDesc: record.hasPhoto
       ? `Posisi kapal bersandar terverifikasi di area ${record.station}.`
       : `Foto kapal bersandar di area ${record.station} belum lengkap atau kurang jelas.`,
+    routeValidation:
+      record.status === "Ditolak" ? "Di Luar Rute Utama" : "Cocok (Dalam Radius)",
+    disburseBatch: `#TRF-2612-${invSuffix.slice(-2)}`,
   };
 }
 
