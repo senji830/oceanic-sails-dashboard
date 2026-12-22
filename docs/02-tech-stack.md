@@ -8,7 +8,6 @@
 | `react` | `19.3.0` | Library UI |
 | `react-dom` | `19.3.0` | Renderer DOM React |
 | `mysql2` | `^3.26.6` | Driver MySQL, dipakai via `mysql2/promise` |
-| `express` | `^5.3.0` | Terpasang tetapi **tidak digunakan** di kode sumber |
 
 ## Dependensi Pengembangan
 
@@ -21,7 +20,6 @@
 | `eslint-config-next` | `16.4.6` | Aturan lint Next.js |
 | `@types/node` | `^20` | Tipe Node.js |
 | `@types/react`, `@types/react-dom` | `^19` | Tipe React |
-| `@types/express` | `^5.0.6` | Tipe Express (tidak terpakai) |
 
 ## Infrastruktur dan Layanan
 

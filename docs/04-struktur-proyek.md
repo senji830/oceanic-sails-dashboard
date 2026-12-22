@@ -14,13 +14,11 @@
 ├── .env.example                               # Template variabel environment MySQL
 ├── .env.local                                 # Konfigurasi lokal (tidak di-commit)
 ├── database/
-│   ├── oceanic_sails_admin.sql                # Skema kanonik 23 tabel + seed awal
-│   └── oceanic_sails_admin_laragon_dump.sql   # Snapshot lama 12 tabel (arsip 15-16 Des 2026)
+│   └── oceanic_sails_admin.sql                # Skema kanonik 23 tabel + seed awal
 ├── scripts/
 │   └── init-db.mjs                            # Inisialisasi DB, migrasi kolom crew_accounts, seed profil
 ├── public/
-│   ├── ui/                                    # Aset merek & ilustrasi asli (jangan ditimpa)
-│   └── *.svg                                  # Aset bawaan starter Next.js
+│   └── ui/                                    # Aset merek & ilustrasi asli (jangan ditimpa)
 └── src/
     ├── proxy.ts                               # Guard rute & API: validasi sesi, redirect /login, 401 API
     ├── app/

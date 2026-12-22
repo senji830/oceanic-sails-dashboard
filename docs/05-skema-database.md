@@ -3,7 +3,6 @@
 Database: `oceanic_sails_admin` (MySQL `8.4.3`, InnoDB, `utf8mb4` / `utf8mb4_unicode_ci`).
 
 Sumber kanonik: `database/oceanic_sails_admin.sql`.
-Dump snapshot: `database/oceanic_sails_admin_laragon_dump.sql`.
 Inisialisasi: `npm run db:setup` -> `scripts/init-db.mjs`.
 
 ## Daftar 23 Tabel
@@ -298,9 +297,9 @@ Langkah `npm run db:setup`:
 
 > Catatan: `init-db.mjs` bersifat idempoten untuk sebagian besar langkah (CREATE TABLE IF NOT EXISTS, INSERT IGNORE, pengecekan COUNT), tetapi `sailing_permits`, `catch_reports`, `fuel_refills`, dan `activity_logs` di SQL memakai `ON DUPLICATE KEY UPDATE` dengan ID eksplisit sehingga akan mengembalikan baris ber-ID 1..N ke nilai seed.
 
-## Perbedaan dengan Dump Laragon
+## Sumber Skema Kanonik
 
-`database/oceanic_sails_admin_laragon_dump.sql` adalah snapshot lama `mysqldump` berisi **12 tabel awal** (15-16 Des 2026). Untuk instalasi baru maupun pengembangan tim, **selalu gunakan `database/oceanic_sails_admin.sql` (23 tabel lengkap)** atau jalankan `npm run db:setup`.
+Untuk instalasi baru maupun pengembangan tim, **selalu gunakan `database/oceanic_sails_admin.sql` (23 tabel lengkap)** atau jalankan `npm run db:setup`. Snapshot dump lama 12 tabel sudah dihapus agar tidak menimbulkan kebingungan saat impor manual.
 
 ## Aturan Query di Aplikasi
 

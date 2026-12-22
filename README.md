@@ -58,8 +58,7 @@ Aplikasi ini dibangun tanpa library UI/peta/grafik pihak ketiga (seluruh peta ma
 ├── docs/                      # Dokumentasi teknis modular lengkap
 ├── dokumentasi.md             # Dokumentasi ringkas proyek
 ├── database/
-│   ├── oceanic_sails_admin.sql              # Skema kanonik 23 tabel + seed awal (gunakan ini)
-│   └── oceanic_sails_admin_laragon_dump.sql # Snapshot lama 12 tabel (arsip 15-16 Des 2026)
+│   └── oceanic_sails_admin.sql    # Skema kanonik 23 tabel + seed awal
 ├── scripts/
 │   └── init-db.mjs            # Script setup & migrasi database otomatis
 ├── public/ui/                 # Aset logo, wordmark, batik, radar, & ikon asli
@@ -208,7 +207,6 @@ Script `scripts/init-db.mjs` akan otomatis:
 1. Dari Laragon, klik tombol **Database** (membuka HeidiSQL) atau buka phpMyAdmin di browser (`http://localhost/phpmyadmin`).
 2. Buat database baru bernama **`oceanic_sails_admin`** dengan collation `utf8mb4_unicode_ci`.
 3. Pilih database tersebut, lalu jalankan/impor file **`database/oceanic_sails_admin.sql`** *(skema kanonik lengkap 23 tabel + seed awal)*.
-   *(Catatan: `database/oceanic_sails_admin_laragon_dump.sql` adalah snapshot lama berisi 12 tabel dari 15-16 Des 2026; gunakan `oceanic_sails_admin.sql` atau `npm run db:setup` untuk instalasi baru.)*
 4. Pastikan ke-23 tabel muncul (12 tabel inti + 11 tabel modul: `app_settings`, `master_vessels`, `master_buoys`, `fuel_requests`, `fuel_reimburse_recap`, `permit_records`, `catch_report_records`, `voyage_schedules`, `sos_incidents`, `capital_expenses`, `module_state_store`).
 
 ---

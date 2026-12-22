@@ -90,4 +90,3 @@ Aplikasi ini membantu admin pelabuhan untuk:
 - Guard sesi halaman dan API sudah aktif lewat `src/proxy.ts` dan `src/lib/api-auth.ts`, namun pembedaan otorisasi antara peran `Super Admin` dan `Admin Pelabuhan` (RBAC) belum diterapkan; lihat [06-autentikasi-dan-keamanan.md](./06-autentikasi-dan-keamanan.md).
 - Tidak ada framework migrasi database; perubahan skema dilakukan lewat `database/oceanic_sails_admin.sql` dan `scripts/init-db.mjs`.
 - Tidak ada test otomatis (unit/integration/e2e).
-- `express` dan `@types/express` tercantum di `package.json` tetapi tidak dipakai di kode.

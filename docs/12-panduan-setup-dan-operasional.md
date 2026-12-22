@@ -36,7 +36,7 @@ DB_NAME=oceanic_sails_admin
 1. Buka Laragon -> **Start All** (pastikan MySQL aktif).
 2. Pilih salah satu:
    - **Otomatis (disarankan)**: `npm run db:setup` menjalankan `scripts/init-db.mjs` (upgrade `admins` bila DB lama, eksekusi `database/oceanic_sails_admin.sql` 23 tabel, pastikan kolom `crew_accounts`, seed profil & 5 akun admin/operator).
-   - **Manual**: impor `database/oceanic_sails_admin.sql` di HeidiSQL/phpMyAdmin untuk skema lengkap 23 tabel + seed awal. *(File `database/oceanic_sails_admin_laragon_dump.sql` hanya snapshot lama 12 tabel dari 15-16 Des 2026.)*
+   - **Manual**: impor `database/oceanic_sails_admin.sql` di HeidiSQL/phpMyAdmin untuk skema lengkap 23 tabel + seed awal.
 3. Verifikasi: jalankan aplikasi lalu buka `http://localhost:3000/api/health`; harus mengembalikan `{"ok":true,"database":"oceanic_sails_admin","version":"8.4.3"}`.
 
 Di Windows PowerShell, bila `npm.ps1` terblokir execution policy:
@@ -112,7 +112,7 @@ cloudflared tunnel --url http://localhost:3000 --no-autoupdate
 
 ## Operasional Database
 
-- **Backup**: gunakan `mysqldump` Laragon/HeidiSQL untuk membuat cadangan terbaru. *(File `database/oceanic_sails_admin_laragon_dump.sql` di repo adalah snapshot lama 12 tabel dari 15-16 Des 2026.)*
+- **Backup**: gunakan `mysqldump` Laragon/HeidiSQL untuk membuat cadangan terbaru (skema kanonik & seed ada di `database/oceanic_sails_admin.sql`).
 - **Reset ke seed bersih**: jalankan `npm run db:setup`. Perhatikan baris ber-ID eksplisit di `sailing_permits`, `catch_reports`, `fuel_refills`, `activity_logs` di-reset ke nilai seed oleh `ON DUPLICATE KEY UPDATE`.
 - **Sesi kedaluwarsa**: tidak ada cleanup otomatis; bisa dibersihkan manual `DELETE FROM admin_sessions WHERE expires_at <= NOW()`.
 - **Environment produksi**: isi `.env.local`/environment server, set `NODE_ENV=production` agar cookie `secure` aktif (wajib HTTPS), dan jalankan `npm run build` lalu `npm run start` (atau hosting Node.js yang kompatibel Next.js 16).

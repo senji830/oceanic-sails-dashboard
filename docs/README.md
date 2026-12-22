@@ -31,7 +31,7 @@ Dokumentasi ini wajib dijaga tetap sinkron dengan kode:
 - **Produk**: Dashboard admin pelabuhan perikanan Oceanic Sails (Bahasa Indonesia).
 - **Stack inti**: Next.js `16.4.6` (App Router, Turbopack, `cacheComponents: true`), React `19.3.0`, TypeScript `5`, Tailwind CSS `4.3.3`, MySQL `8.4.3` (Laragon), `mysql2`.
 - **Autentikasi**: ID Admin + kata sandi (hash `scrypt` bergaram), sesi tersimpan di tabel `admin_sessions`, cookie `httpOnly` `os_session`.
-- **Database**: 23 tabel di `oceanic_sails_admin`; skema kanonik di `database/oceanic_sails_admin.sql` (file `oceanic_sails_admin_laragon_dump.sql` hanya snapshot lama 12 tabel).
+- **Database**: 23 tabel di `oceanic_sails_admin`; skema kanonik & seed di `database/oceanic_sails_admin.sql`.
 - **Akun Login Admin & Operator Default**: 5 akun aktif di tabel `admins` (semua password `admin123`): `ADM-001`, `admin`, `ADM-01`, `OPR-02`, `OPR-03`.
 - **Fitur yang sudah terhidrasi & persisten ke MySQL**: Login/logout/sesi, Dashboard, Radar Kapal (sinkronisasi mercusuar), Manajemen Akun lengkap, Data Kapal, Mercusuar Apung, Isi BBM, Modal Operasional, dan Pengaturan Sistem (termasuk daftar operator di tabel `admins`).
 - **Fitur dengan API & tabel MySQL auto-seed siap pakai (UI masih `useState` lokal)**: Live Maps, SOS dan Insiden, Manajemen Pelayaran, Izin Berlayar, Laporan Tangkapan, dan Laporan & Statistik.
