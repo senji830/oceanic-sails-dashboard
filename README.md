@@ -329,3 +329,4 @@ npm run start
 
 
 ## ini adalah demo
+yap ini adalah demo web dashboard alias proyek untuk keperluan tugas
