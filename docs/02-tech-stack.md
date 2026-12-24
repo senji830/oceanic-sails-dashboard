@@ -86,12 +86,17 @@ DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=
 DB_NAME=oceanic_sails_admin
+
+# Opsional untuk MySQL cloud/serverless (mis. Vercel + TiDB Cloud / Aiven)
+DB_SSL=false
+# DB_SSL_REJECT_UNAUTHORIZED=true
+# DB_POOL_LIMIT=5
 ```
 
 Dibaca oleh:
 
-- `src/lib/db.ts` (koneksi pool, fallback ke nilai default yang sama).
-- `scripts/init-db.mjs` (membaca `.env.local` manual tanpa library `dotenv`).
+- `src/lib/db.ts` (koneksi pool singleton di `globalThis`, TLS kondisional via `DB_SSL`, dan batas koneksi default `5` saat berjalan di `VERCEL` atau `10` secara lokal).
+- `scripts/init-db.mjs` (membaca `.env.local` manual tanpa library `dotenv`, mendukung `DB_SSL`).
 
 ## Yang Tidak Ada dalam Stack
 

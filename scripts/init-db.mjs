@@ -216,6 +216,11 @@ async function main() {
   const user = process.env.DB_USER || "root";
   const password = process.env.DB_PASSWORD ?? "";
   const dbName = process.env.DB_NAME || "oceanic_sails_admin";
+  const sslRaw = (process.env.DB_SSL || "").trim().toLowerCase();
+  const ssl =
+    sslRaw === "true" || sslRaw === "1"
+      ? { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== "false" }
+      : undefined;
 
   const sqlPath = path.join(process.cwd(), "database", "oceanic_sails_admin.sql");
   const sql = fs.readFileSync(sqlPath, "utf8");
@@ -225,6 +230,7 @@ async function main() {
     port,
     user,
     password,
+    ssl,
     multipleStatements: true,
     charset: "utf8mb4",
   });

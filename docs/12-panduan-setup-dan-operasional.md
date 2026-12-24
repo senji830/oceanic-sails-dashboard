@@ -9,8 +9,8 @@
 ## Instalasi Pertama Kali
 
 ```bash
-git clone https://github.com/senji830/oceanic-sails-dashboard.git
-cd oceanic-sails-dashboard
+git clone https://github.com/senji830/oceanic-sails-admin.git
+cd oceanic-sails-admin
 npm install
 ```
 
@@ -116,6 +116,22 @@ cloudflared tunnel --url http://localhost:3000 --no-autoupdate
 - **Reset ke seed bersih**: jalankan `npm run db:setup`. Perhatikan baris ber-ID eksplisit di `sailing_permits`, `catch_reports`, `fuel_refills`, `activity_logs` di-reset ke nilai seed oleh `ON DUPLICATE KEY UPDATE`.
 - **Sesi kedaluwarsa**: tidak ada cleanup otomatis; bisa dibersihkan manual `DELETE FROM admin_sessions WHERE expires_at <= NOW()`.
 - **Environment produksi**: isi `.env.local`/environment server, set `NODE_ENV=production` agar cookie `secure` aktif (wajib HTTPS), dan jalankan `npm run build` lalu `npm run start` (atau hosting Node.js yang kompatibel Next.js 16).
+
+## Deploy ke Vercel
+
+Aplikasi ini dapat di-deploy ke **Vercel**, tetapi Vercel tidak dapat mengakses MySQL Laragon lokal (`127.0.0.1:3306`). Gunakan database **MySQL cloud** (misalnya TiDB Cloud Serverless, Aiven for MySQL, atau Railway MySQL):
+
+1. Buat database MySQL cloud dan impor `database/oceanic_sails_admin.sql` (23 tabel + seed). Alternatifnya, jalankan `npm run db:setup` dengan environment cloud (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, dan `DB_SSL=true`).
+2. Di **Vercel Dashboard -> Project -> Settings -> Environment Variables**, tambahkan:
+   - `DB_HOST`
+   - `DB_PORT` (umumnya `4000` untuk TiDB Cloud atau `3306`/port layanan)
+   - `DB_USER`
+   - `DB_PASSWORD`
+   - `DB_NAME` (default `oceanic_sails_admin`)
+   - `DB_SSL` (`true` bila provider mewajibkan TLS)
+   - `DB_POOL_LIMIT` (opsional, default otomatis `5` di Vercel)
+3. Redeploy proyek setelah environment variable disimpan.
+4. Verifikasi endpoint `https://<domain-vercel>/api/health` mengembalikan `{"ok":true,...}`, lalu login dan segera ganti kata sandi default `admin123` bila URL dibagikan publik.
 
 ## Kualitas Kode
 
