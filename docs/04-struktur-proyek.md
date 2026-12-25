@@ -22,6 +22,9 @@
 └── src/
     ├── proxy.ts                               # Guard rute & API: validasi sesi, redirect /login, 401 API
     ├── app/
+    │   ├── favicon.ico                        # Favicon multi-ukuran (16/32/48px) logo Oceanic Sails
+    │   ├── icon.png                           # Ikon tab browser 192x192 (latar bulat putih)
+    │   ├── apple-icon.png                     # Ikon bookmark iOS 180x180
     │   ├── layout.tsx                         # Root layout + metadata
     │   ├── template.tsx                       # Wrapper animasi transisi rute
     │   ├── globals.css                        # Tailwind v4 + keyframes/utilitas animasi
