@@ -108,6 +108,12 @@ export function LoginScreen() {
         return;
       }
 
+      try {
+        sessionStorage.setItem("os_tab_active", "1");
+      } catch {
+        // Ignore storage restrictions and rely on server session cookie
+      }
+
       router.push("/dashboard");
       router.refresh();
     } catch {

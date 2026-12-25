@@ -18,9 +18,9 @@ Implementasi utama: `src/lib/auth.ts`, `src/app/api/auth/*`, `src/components/log
      - `INSERT INTO admin_sessions (token, admin_id, remember_me, expires_at)`.
    - `UPDATE admins SET last_login_at = NOW()`.
    - `recordActivity(admin.full_name, "Login ke Panel Admin (<admin_code>)", "Login")`.
-   - Set cookie `os_session` = token, dengan atribut `httpOnly`, `sameSite: "lax"`, `secure: NODE_ENV === "production"`, `path: "/"`, `maxAge: maxAgeSeconds`.
-   - Response `{ ok: true, admin: { id, adminCode, fullName, initials, role } }`.
-4. Klien `router.push("/dashboard")` dan `router.refresh()`.
+   - Set cookie `os_session` = token, dengan atribut `httpOnly`, `sameSite: "lax"`, `secure: NODE_ENV === "production"`, `path: "/"`, serta `maxAge: maxAgeSeconds` **hanya saat `rememberMe = true`** (30 hari). Jika `rememberMe = false`, cookie dibuat sebagai **session cookie** (tanpa `maxAge`) agar otomatis hilang saat browser ditutup, sementara masa berlaku server di `admin_sessions` tetap dibatasi 12 jam.
+   - Response `{ ok: true, rememberMe, admin: { id, adminCode, fullName, initials, role } }`.
+4. Klien menyimpan penanda tab aktif `sessionStorage.setItem("os_tab_active", "1")`, lalu `router.push("/dashboard")` dan `router.refresh()`.
 
 ### Akun default
 
@@ -59,11 +59,14 @@ Fungsi yang sama dipakai untuk `admins.password_hash` dan `crew_accounts.pin_has
 - `getSessionAdmin()`:
   - Membaca cookie via `await cookies()`.
   - Query gabungan `admin_sessions` + `admins` dengan syarat `s.token = ? AND s.expires_at > NOW() AND a.is_active = 1`.
-  - Mengembalikan `{ id, adminCode, fullName, initials, role }` atau `null`.
-- `GET /api/auth/me` mengembalikan `{ authenticated: true, admin }` atau `{ authenticated: false, admin: null }` (error ditangkap -> false).
-- `AdminShell` memanggil `/api/auth/me` saat mount untuk mengisi nama/inisial di topbar. Bila gagal, tampil default "Super Admin Pelabuhan" / "SA".
+  - Mengembalikan `{ id, adminCode, fullName, initials, role, rememberMe }` atau `null`.
+- `GET /api/auth/me` mengembalikan `{ authenticated: true, rememberMe, admin }` atau `{ authenticated: false, rememberMe: false, admin: null }` (error ditangkap -> false).
+- `AdminShell` memeriksa penanda per-tab `sessionStorage` (`os_tab_active`) melalui `useSyncExternalStore` dan hasil `GET /api/auth/me`:
+  - Jika penanda `os_tab_active` tidak ada (tab baru atau tab sebelumnya sudah ditutup) dan `rememberMe` bernilai `false`, klien menampilkan layar verifikasi singkat lalu memanggil `POST /api/auth/logout` dan mengarahkan ke `/login` via `window.location.replace("/login")`.
+  - Jika `rememberMe` bernilai `true`, penanda tab dipulihkan sehingga sesi tetap aktif hingga 30 hari.
+  - Refresh halaman (`F5`) dan navigasi menu di tab yang sama mempertahankan `os_tab_active` sehingga tetap login tanpa jeda.
 - `POST /api/auth/logout` menghapus cookie, lalu `DELETE FROM admin_sessions WHERE token = ?` bila token ada; cookie dikosongkan dengan `maxAge: 0`. Error database diabaikan agar cookie tetap dibersihkan.
-- Tombol Keluar di `AdminShell` memanggil logout lalu `router.push("/login")` dan `router.refresh()`.
+- Tombol Keluar di `AdminShell` menghapus `os_tab_active`, memanggil logout, lalu menjalankan `window.location.replace("/login")`.
 
 ## Guard Rute dan API (Aktif)
 

@@ -15,6 +15,7 @@ export interface AdminUser {
   fullName: string;
   initials: string;
   role: AdminRole;
+  rememberMe: boolean;
 }
 
 interface AdminSessionRow extends RowDataPacket {
@@ -23,6 +24,7 @@ interface AdminSessionRow extends RowDataPacket {
   full_name: string;
   initials: string;
   role: AdminRole;
+  remember_me: number;
 }
 
 /**
@@ -35,7 +37,7 @@ export async function getAdminBySessionToken(
   if (!token) return null;
 
   const rows = await queryRows<AdminSessionRow>(
-    `SELECT a.id, a.admin_code, a.full_name, a.initials, a.role
+    `SELECT a.id, a.admin_code, a.full_name, a.initials, a.role, s.remember_me
      FROM admin_sessions s
      INNER JOIN admins a ON a.id = s.admin_id
      WHERE s.token = ? AND s.expires_at > NOW() AND a.is_active = 1
@@ -51,5 +53,6 @@ export async function getAdminBySessionToken(
     fullName: row.full_name,
     initials: row.initials,
     role: row.role,
+    rememberMe: Boolean(row.remember_me),
   };
 }

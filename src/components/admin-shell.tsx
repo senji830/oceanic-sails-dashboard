@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { OceanicEmblem, OceanicWordmark } from "@/components/brand-assets";
 
 interface AdminShellProps {
@@ -268,6 +267,40 @@ function getClockServerSnapshot(): string {
   return "";
 }
 
+const TAB_SESSION_KEY = "os_tab_active";
+
+function subscribeTabSession() {
+  return () => {};
+}
+
+function getTabSessionSnapshot(): boolean {
+  try {
+    return window.sessionStorage.getItem(TAB_SESSION_KEY) === "1";
+  } catch {
+    return true;
+  }
+}
+
+function getTabSessionServerSnapshot(): boolean {
+  return true;
+}
+
+function markTabSession() {
+  try {
+    window.sessionStorage.setItem(TAB_SESSION_KEY, "1");
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function clearTabSession() {
+  try {
+    window.sessionStorage.removeItem(TAB_SESSION_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function AdminShell({
   title,
   dateTimeText,
@@ -275,15 +308,21 @@ export function AdminShell({
   activeHref,
   children,
 }: AdminShellProps) {
-  const router = useRouter();
   const routeKey = `${activeHref}-${title}`;
   const liveClockText = useSyncExternalStore(
     subscribeClock,
     getClockSnapshot,
     getClockServerSnapshot
   );
+  const hasTabSession = useSyncExternalStore(
+    subscribeTabSession,
+    getTabSessionSnapshot,
+    getTabSessionServerSnapshot
+  );
   const displayedDateTime = liveClockText || (dateTimeText ? "\u00A0" : "");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [rememberAllowed, setRememberAllowed] = useState(false);
+  const [sessionCheckFailed, setSessionCheckFailed] = useState(false);
   const [adminProfile, setAdminProfile] = useState<{
     fullName: string;
     initials: string;
@@ -294,24 +333,54 @@ export function AdminShell({
 
   useEffect(() => {
     let active = true;
+    const tabActiveAtMount = getTabSessionSnapshot();
     fetch("/api/auth/me")
       .then((res) => (res.ok ? res.json() : null))
       .then(
         (
           data: {
             authenticated?: boolean;
-            admin?: { fullName: string; initials: string } | null;
+            rememberMe?: boolean;
+            admin?: {
+              fullName: string;
+              initials: string;
+              rememberMe?: boolean;
+            } | null;
           } | null
         ) => {
-          if (active && data?.authenticated && data.admin) {
-            setAdminProfile({
-              fullName: data.admin.fullName,
-              initials: data.admin.initials,
-            });
+          if (!active) return;
+          if (!data?.authenticated || !data.admin) {
+            clearTabSession();
+            window.location.replace("/login");
+            return;
           }
+          const isRemembered = Boolean(data.rememberMe ?? data.admin.rememberMe);
+          // Jika tab baru dibuka (sessionStorage kosong) dan sesi bukan "Ingat saya",
+          // hapus sesi di server dan arahkan kembali ke halaman login.
+          if (!tabActiveAtMount && !isRemembered) {
+            clearTabSession();
+            fetch("/api/auth/logout", { method: "POST" })
+              .catch(() => {})
+              .finally(() => {
+                window.location.replace("/login");
+              });
+            return;
+          }
+          if (isRemembered) {
+            markTabSession();
+            setRememberAllowed(true);
+          }
+          setAdminProfile({
+            fullName: data.admin.fullName,
+            initials: data.admin.initials,
+          });
         }
       )
-      .catch(() => {});
+      .catch(() => {
+        if (active && !tabActiveAtMount) {
+          setSessionCheckFailed(true);
+        }
+      });
     return () => {
       active = false;
     };
@@ -327,13 +396,34 @@ export function AdminShell({
   }, [mobileMenuOpen]);
 
   async function handleLogout() {
+    clearTabSession();
     try {
       await fetch("/api/auth/logout", { method: "POST" });
     } catch {
       // Ignore network errors on logout and still navigate to login
     }
-    router.push("/login");
-    router.refresh();
+    window.location.replace("/login");
+  }
+
+  if (!hasTabSession && !rememberAllowed) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-[#F5F7FB] text-[#475569] px-6 text-center">
+        <OceanicEmblem size={44} />
+        <p className="text-[13px] font-medium">
+          {sessionCheckFailed
+            ? "Tidak dapat memverifikasi sesi. Silakan masuk kembali."
+            : "Memeriksa sesi login..."}
+        </p>
+        {sessionCheckFailed && (
+          <Link
+            href="/login"
+            className="h-[34px] px-4 rounded-[9px] bg-[#1668E3] hover:bg-[#1255BD] text-white text-[12px] font-semibold inline-flex items-center transition-colors"
+          >
+            Kembali ke Login
+          </Link>
+        )}
+      </div>
+    );
   }
 
   const sidebarContent = (

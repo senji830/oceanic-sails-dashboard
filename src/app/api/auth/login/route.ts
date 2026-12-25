@@ -86,6 +86,7 @@ export async function POST(request: Request) {
 
     const response = NextResponse.json({
       ok: true,
+      rememberMe,
       admin: {
         id: admin.id,
         adminCode: admin.admin_code,
@@ -95,13 +96,26 @@ export async function POST(request: Request) {
       },
     });
 
-    response.cookies.set(SESSION_COOKIE_NAME, token, {
+    const cookieOptions: {
+      httpOnly: boolean;
+      sameSite: "lax";
+      secure: boolean;
+      path: string;
+      maxAge?: number;
+    } = {
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: maxAgeSeconds,
-    });
+    };
+
+    // Jika "Ingat saya" tidak dicentang, gunakan session cookie (tanpa maxAge)
+    // agar sesi otomatis dibersihkan saat browser ditutup.
+    if (rememberMe) {
+      cookieOptions.maxAge = maxAgeSeconds;
+    }
+
+    response.cookies.set(SESSION_COOKIE_NAME, token, cookieOptions);
 
     return response;
   } catch (error) {
