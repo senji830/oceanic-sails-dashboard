@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { OceanicEmblem, OceanicWordmark } from "@/components/brand-assets";
 
@@ -52,6 +52,41 @@ interface NavGroup {
   heading: string;
   items: NavItem[];
 }
+
+const HEADER_NOTIFICATIONS = [
+  {
+    id: "notif-sos",
+    title: "SOS Aktif · KM Samudra Jaya",
+    detail: "INS-0128 · Zona Bahaya selatan Cilacap · Perlu tindakan",
+    time: "Baru saja",
+    href: "/sos-insiden/INS-0128",
+    tone: "red" as const,
+  },
+  {
+    id: "notif-izin",
+    title: "Izin Berlayar Menunggu Keputusan",
+    detail: "IZN-0112 · KM Cahaya Timur · Berangkat 05.00",
+    time: "12 mnt lalu",
+    href: "/izin-berlayar/IZN-0112",
+    tone: "blue" as const,
+  },
+  {
+    id: "notif-bbm",
+    title: "Verifikasi Pengajuan Isi BBM",
+    detail: "BBM-0149 · KM Nusantara · 950 L SPBN PPS Cilacap",
+    time: "28 mnt lalu",
+    href: "/isi-bbm/BBM-0149",
+    tone: "amber" as const,
+  },
+  {
+    id: "notif-buoy",
+    title: "Mercusuar MA-04 Tidak Ada Update",
+    detail: "Cek koneksi perangkat pelacak & jadwalkan inspeksi",
+    time: "41 mnt lalu",
+    href: "/mercusuar-apung/MA-04",
+    tone: "amber" as const,
+  },
+];
 
 const NAV_GROUPS: NavGroup[] = [
   {
@@ -321,6 +356,9 @@ export function AdminShell({
   );
   const displayedDateTime = liveClockText || (dateTimeText ? "\u00A0" : "");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifRead, setNotifRead] = useState(false);
+  const notifRef = useRef<HTMLDivElement | null>(null);
   const [rememberAllowed, setRememberAllowed] = useState(false);
   const [sessionCheckFailed, setSessionCheckFailed] = useState(false);
   const [adminProfile, setAdminProfile] = useState<{
@@ -387,13 +425,29 @@ export function AdminShell({
   }, []);
 
   useEffect(() => {
-    if (!mobileMenuOpen) return;
+    if (!mobileMenuOpen && !notifOpen) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setMobileMenuOpen(false);
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+        setNotifOpen(false);
+      }
+    }
+    function onMouseDown(e: MouseEvent) {
+      if (
+        notifOpen &&
+        notifRef.current &&
+        !notifRef.current.contains(e.target as Node)
+      ) {
+        setNotifOpen(false);
+      }
     }
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileMenuOpen]);
+    window.addEventListener("mousedown", onMouseDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("mousedown", onMouseDown);
+    };
+  }, [mobileMenuOpen, notifOpen]);
 
   async function handleLogout() {
     clearTabSession();
@@ -569,31 +623,116 @@ export function AdminShell({
                 {displayedDateTime}
               </span>
             )}
-            <button
-              type="button"
-              aria-label="Notifikasi"
-              className="w-8 h-8 rounded-full border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] flex items-center justify-center relative text-[#475569]"
-            >
-              <svg
-                className="w-4 h-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+            <div ref={notifRef} className="relative">
+              <button
+                type="button"
+                aria-label="Notifikasi"
+                aria-expanded={notifOpen}
+                onClick={() => setNotifOpen((prev) => !prev)}
+                className="w-8 h-8 rounded-full border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] flex items-center justify-center relative text-[#475569] transition-colors cursor-pointer"
               >
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-              </svg>
-              <span className="w-2 h-2 rounded-full bg-[#EF4444] absolute top-1.5 right-1.5 ring-2 ring-white" />
-            </button>
-            <div
-              title={adminProfile.fullName}
-              className="w-8 h-8 rounded-full bg-[#1668E3] text-white text-[11px] font-bold flex items-center justify-center select-none"
+                <svg
+                  className="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+                {!notifRead && (
+                  <span className="w-2 h-2 rounded-full bg-[#EF4444] absolute top-1.5 right-1.5 ring-2 ring-white" />
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="animate-modal-in absolute right-0 mt-2 w-[332px] max-w-[calc(100vw-24px)] rounded-[14px] bg-white border border-[#E5EAF2] shadow-[0_14px_34px_rgba(15,23,42,0.14)] overflow-hidden z-40">
+                  <div className="px-3.5 py-2.5 border-b border-[#F1F5F9] flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[12.5px] font-bold text-[#0F172A]">
+                        Notifikasi Operasional
+                      </span>
+                      {!notifRead && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-[#FEF2F2] text-[#DC2626] text-[10px] font-bold">
+                          {HEADER_NOTIFICATIONS.length}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setNotifRead(true)}
+                      className="text-[11px] font-semibold text-[#1668E3] hover:underline cursor-pointer"
+                    >
+                      Tandai dibaca
+                    </button>
+                  </div>
+
+                  <div className="divide-y divide-[#F1F5F9] max-h-[300px] overflow-y-auto">
+                    {HEADER_NOTIFICATIONS.map((item) => (
+                      <Link
+                        key={item.id}
+                        href={item.href}
+                        onClick={() => {
+                          setNotifRead(true);
+                          setNotifOpen(false);
+                        }}
+                        className="flex items-start gap-2.5 px-3.5 py-2.5 hover:bg-[#F8FAFC] transition-colors"
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
+                            item.tone === "red"
+                              ? "bg-[#DC2626]"
+                              : item.tone === "amber"
+                                ? "bg-[#F59E0B]"
+                                : "bg-[#1668E3]"
+                          }`}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-[12px] font-bold text-[#0F172A] truncate">
+                              {item.title}
+                            </p>
+                            <span className="text-[10px] text-[#94A3B8] shrink-0">
+                              {item.time}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[#64748B] mt-0.5 leading-snug">
+                            {item.detail}
+                          </p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+
+                  <div className="px-3.5 py-2 border-t border-[#F1F5F9] bg-[#FAFBFD] flex items-center justify-between text-[11px] font-semibold">
+                    <Link
+                      href="/sos-insiden"
+                      onClick={() => setNotifOpen(false)}
+                      className="text-[#1668E3] hover:underline"
+                    >
+                      Buka Pusat Insiden
+                    </Link>
+                    <Link
+                      href="/pengaturan?tab=notifikasi"
+                      onClick={() => setNotifOpen(false)}
+                      className="text-[#475569] hover:text-[#0F172A]"
+                    >
+                      Pengaturan Notifikasi
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+            <Link
+              href="/pengaturan?tab=akses"
+              title={`${adminProfile.fullName} · Kelola Akses & Operator`}
+              className="w-8 h-8 rounded-full bg-[#1668E3] hover:bg-[#1254B8] text-white text-[11px] font-bold flex items-center justify-center select-none transition-colors"
             >
               {adminProfile.initials}
-            </div>
+            </Link>
           </div>
         </header>
 
