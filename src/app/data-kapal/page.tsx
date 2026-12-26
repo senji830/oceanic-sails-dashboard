@@ -4,6 +4,7 @@ import React, { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AdminShell } from "@/components/admin-shell";
 import { ShipIllustration } from "@/components/ship-illustration";
+import { buildSafeCsv } from "@/lib/csv";
 import {
   VesselOperationalStatus,
   formatDecimalId,
@@ -104,24 +105,22 @@ export default function DataKapalPage() {
       "Dokumen",
       "Status",
     ];
-    const lines = [
-      headers.join(","),
-      ...filteredVessels.map((v) =>
-        [
-          v.id,
-          `"${v.name}"`,
-          `"${v.vesselType}"`,
-          `"${v.gearType}"`,
-          `${v.gt} GT`,
-          `"${formatDecimalId(v.lengthM)} x ${formatDecimalId(v.widthM)} x ${formatDecimalId(v.depthM)} m"`,
-          `"${v.enginePowerPk} PK ${v.engineBrand}"`,
-          `"${v.skipperName}"`,
-          `"${v.docShortBadge}"`,
-          `"${v.status}"`,
-        ].join(",")
-      ),
-    ];
-    const blob = new Blob([lines.join("\n")], {
+    const csv = buildSafeCsv(
+      headers,
+      filteredVessels.map((v) => [
+        v.id,
+        v.name,
+        v.vesselType,
+        v.gearType,
+        `${v.gt} GT`,
+        `${formatDecimalId(v.lengthM)} x ${formatDecimalId(v.widthM)} x ${formatDecimalId(v.depthM)} m`,
+        `${v.enginePowerPk} PK ${v.engineBrand}`,
+        v.skipperName,
+        v.docShortBadge,
+        v.status,
+      ])
+    );
+    const blob = new Blob([csv], {
       type: "text/csv;charset=utf-8;",
     });
     const url = URL.createObjectURL(blob);

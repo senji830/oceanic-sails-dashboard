@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AdminShell } from "@/components/admin-shell";
 import { LiveMapsCanvas } from "@/components/live-maps-canvas";
+import { buildSafeCsv } from "@/lib/csv";
 import {
   INITIAL_INCIDENTS,
   formatElapsed,
@@ -129,9 +130,7 @@ export default function SosInsidenPage() {
       r.responseTime,
       r.status,
     ]);
-    const csv = [header, ...rows]
-      .map((line) => line.map((c) => `"${c.replace(/"/g, '""')}"`).join(","))
-      .join("\n");
+    const csv = buildSafeCsv(header, rows);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

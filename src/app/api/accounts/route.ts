@@ -9,6 +9,53 @@ import {
   makeInitials,
   type AccountDocumentItem,
 } from "@/lib/account-types";
+import {
+  assertPlainObject,
+  assertValidOptionalEmail,
+  readJsonObject,
+  requireEnum,
+  requireSafeId,
+  requireText,
+  sanitizeText,
+  ValidationError,
+  validationErrorResponse,
+} from "@/lib/security";
+
+const ALLOWED_DOC_STATUSES = [
+  "Lengkap",
+  "Berakhir 40 hari",
+  "Menyusul",
+  "Opsional",
+] as const;
+
+function sanitizeDocuments(rawDocs: unknown): AccountDocumentItem[] {
+  if (!Array.isArray(rawDocs) || rawDocs.length === 0) {
+    return DEFAULT_DOCUMENTS;
+  }
+  if (rawDocs.length > 25) {
+    throw new ValidationError("Jumlah dokumen melebihi batas maksimum (25).");
+  }
+  return rawDocs.map((entry, idx) => {
+    const obj = assertPlainObject(entry, `Dokumen #${idx + 1}`);
+    const requiredLabel =
+      obj.requiredLabel === "Opsional" ? "Opsional" : "Wajib";
+    const fallbackStatus =
+      requiredLabel === "Opsional" ? "Opsional" : "Menyusul";
+    const status =
+      typeof obj.status === "string" &&
+      (ALLOWED_DOC_STATUSES as readonly string[]).includes(obj.status)
+        ? (obj.status as AccountDocumentItem["status"])
+        : fallbackStatus;
+    return {
+      docName: requireText(obj.docName, `Nama dokumen #${idx + 1}`, 1, 120),
+      requiredLabel,
+      docNumber: sanitizeText(obj.docNumber, 80),
+      validUntil: sanitizeText(obj.validUntil, 40),
+      fileName: sanitizeText(obj.fileName, 180),
+      status,
+    };
+  });
+}
 
 interface CrewAccountDbRow extends RowDataPacket {
   id: number;
@@ -84,10 +131,11 @@ export async function GET() {
         Kru: nextKru,
       },
     });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Gagal memuat data akun";
-    return Response.json({ ok: false, error: message }, { status: 500 });
+  } catch {
+    return Response.json(
+      { ok: false, error: "Gagal memuat data akun dari database." },
+      { status: 500 }
+    );
   }
 }
 
@@ -95,59 +143,34 @@ export async function POST(request: Request) {
   const admin = await getAuthenticatedAdmin();
   if (!admin) return unauthorizedResponse();
   try {
-    const body = (await request.json()) as {
-      name?: string;
-      role?: "Nahkoda" | "Kru";
-      jobTitle?: string;
-      ship?: string;
-      contact?: string;
-      email?: string;
-      accountCode?: string;
-      nik?: string;
-      birthPlace?: string;
-      birthDate?: string;
-      gender?: string;
-      bloodType?: string;
-      address?: string;
-      village?: string;
-      district?: string;
-      ktpFileName?: string;
-      ktpVerified?: boolean;
-      photoUploaded?: boolean;
-      emergencyName?: string;
-      emergencyRelation?: string;
-      emergencyPhone?: string;
-      joinedDate?: string;
-      workStatus?: string;
-      status?: "Aktif" | "Nonaktif";
-      initialPin?: string;
-      documents?: AccountDocumentItem[];
-    };
+    const body = await readJsonObject(request, { maxBytes: 64 * 1024 });
 
-    const name = (body.name ?? "").trim();
-    const role = body.role === "Nahkoda" ? "Nahkoda" : "Kru";
-    const ship = (body.ship ?? "").trim() || "KM Cahaya Timur";
-    const contact = (body.contact ?? "").trim();
-    const email = (body.email ?? "").trim();
+    const name = requireText(body.name, "Nama lengkap", 2, 120);
+    const contact = requireText(body.contact, "Nomor telepon", 5, 40);
+    const role =
+      body.role === undefined
+        ? "Kru"
+        : requireEnum(body.role, ["Nahkoda", "Kru"] as const, "Peran");
+    const ship = sanitizeText(body.ship, 120, "KM Cahaya Timur") || "KM Cahaya Timur";
+    const email = assertValidOptionalEmail(body.email, "Email");
     const jobTitle =
-      (body.jobTitle ?? "").trim() ||
+      sanitizeText(body.jobTitle, 100) ||
       (role === "Nahkoda" ? "Nahkoda (Kapten Kapal)" : "ABK Dek");
     const initialPin =
-      (body.initialPin ?? "").trim() || generateInitialPassword();
-    const status = body.status === "Nonaktif" ? "Nonaktif" : "Aktif";
+      sanitizeText(body.initialPin, 64) || generateInitialPassword();
+    const status =
+      body.status === undefined
+        ? "Aktif"
+        : requireEnum(body.status, ["Aktif", "Nonaktif"] as const, "Status akun");
 
-    if (!name || !contact) {
-      return Response.json(
-        { error: "Nama lengkap dan nomor telepon wajib diisi." },
-        { status: 400 }
-      );
-    }
-
-    const accountCode =
-      (body.accountCode ?? "").trim() || (await computeNextCode(role));
+    const customCode = sanitizeText(body.accountCode, 64);
+    const accountCode = customCode
+      ? requireSafeId(customCode, "ID akun")
+      : await computeNextCode(role);
     const initials = makeInitials(name);
     const pinHash = hashSecret(initialPin);
     const nowTime = formatTimeLabel();
+    const docsToSave = sanitizeDocuments(body.documents);
 
     const result = await execSql(
       `INSERT INTO crew_accounts (
@@ -166,7 +189,7 @@ export async function POST(request: Request) {
         ?, ?, ?,
         ?, ?, ?, ?,
         0, '', '',
-        'Belum pernah login', ?, 'Admin Satria', 'Admin Satria', 'Hari ini',
+        'Belum pernah login', ?, ?, ?, 'Hari ini',
         0, 6
       )`,
       [
@@ -178,32 +201,29 @@ export async function POST(request: Request) {
         ship,
         contact,
         email,
-        (body.nik ?? "").trim(),
-        (body.birthPlace ?? "").trim(),
-        (body.birthDate ?? "").trim(),
-        (body.gender ?? "Laki-laki").trim(),
-        (body.bloodType ?? "O").trim(),
-        (body.address ?? "").trim(),
-        (body.village ?? "").trim(),
-        (body.district ?? "").trim(),
-        (body.ktpFileName ?? "").trim(),
+        sanitizeText(body.nik, 32),
+        sanitizeText(body.birthPlace, 80),
+        sanitizeText(body.birthDate, 40),
+        sanitizeText(body.gender, 30, "Laki-laki") || "Laki-laki",
+        sanitizeText(body.bloodType, 10, "O") || "O",
+        sanitizeText(body.address, 255),
+        sanitizeText(body.village, 80),
+        sanitizeText(body.district, 80),
+        sanitizeText(body.ktpFileName, 180),
         body.ktpVerified === false ? 0 : 1,
         body.photoUploaded ? 1 : 0,
-        (body.emergencyName ?? "").trim(),
-        (body.emergencyRelation ?? "Istri").trim(),
-        (body.emergencyPhone ?? "").trim(),
-        (body.joinedDate ?? "11 Des 2026").trim(),
-        (body.workStatus ?? "Aktif").trim(),
+        sanitizeText(body.emergencyName, 120),
+        sanitizeText(body.emergencyRelation, 60, "Istri") || "Istri",
+        sanitizeText(body.emergencyPhone, 40),
+        sanitizeText(body.joinedDate, 40, "11 Des 2026") || "11 Des 2026",
+        sanitizeText(body.workStatus, 40, "Aktif") || "Aktif",
         pinHash,
         initialPin,
         status,
+        admin.fullName,
+        admin.fullName,
       ]
     );
-
-    const docsToSave =
-      Array.isArray(body.documents) && body.documents.length > 0
-        ? body.documents
-        : DEFAULT_DOCUMENTS;
 
     for (const doc of docsToSave) {
       await execSql(
@@ -213,22 +233,22 @@ export async function POST(request: Request) {
         [
           accountCode,
           doc.docName,
-          doc.requiredLabel === "Opsional" ? "Opsional" : "Wajib",
-          doc.docNumber ?? "",
-          doc.validUntil ?? "",
-          doc.fileName ?? "",
-          doc.status ?? (doc.requiredLabel === "Opsional" ? "Opsional" : "Menyusul"),
+          doc.requiredLabel,
+          doc.docNumber,
+          doc.validUntil,
+          doc.fileName,
+          doc.status,
         ]
       );
     }
 
     await execSql(
       "INSERT INTO account_activity_logs (account_code, title, time_label) VALUES (?, ?, ?)",
-      [accountCode, "Akun dibuat oleh Admin Satria", `Hari ini, ${nowTime}`]
+      [accountCode, `Akun dibuat oleh ${admin.fullName}`, `Hari ini, ${nowTime}`]
     );
 
     await recordActivity(
-      "Admin",
+      admin.fullName,
       `Membuat akun ${role} ${name} (${accountCode}) untuk ${ship}`,
       "Akun"
     );
@@ -254,18 +274,21 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof ValidationError) {
+      return validationErrorResponse(error);
+    }
     const code =
       error && typeof error === "object" && "code" in error
         ? String((error as { code?: string }).code)
         : "";
     if (code === "ER_DUP_ENTRY") {
       return Response.json(
-        { error: "ID akun tersebut sudah terdaftar." },
+        { ok: false, error: "ID akun tersebut sudah terdaftar." },
         { status: 409 }
       );
     }
     return Response.json(
-      { error: "Gagal menyimpan akun baru ke database." },
+      { ok: false, error: "Gagal menyimpan akun baru ke database." },
       { status: 500 }
     );
   }

@@ -2,6 +2,18 @@ import { connection, NextResponse } from "next/server";
 import type { RowDataPacket } from "mysql2/promise";
 import { getAuthenticatedAdmin, unauthorizedResponse } from "@/lib/api-auth";
 import { execSql, queryRows, recordActivity } from "@/lib/db";
+import {
+  assertPlainObject,
+  assertSafeImageUrl,
+  readJsonObject,
+  requireEnum,
+  requireFiniteNumber,
+  requireSafeId,
+  requireText,
+  sanitizeText,
+  ValidationError,
+  validationErrorResponse,
+} from "@/lib/security";
 import { INITIAL_VESSELS, type VesselRecord } from "@/components/vessel-data";
 import { INITIAL_BUOYS, type BuoyRecord } from "@/components/buoy-data";
 import {
@@ -40,6 +52,43 @@ interface ExpenseRow extends RowDataPacket {
   date_label: string;
 }
 
+const COUNT_SQL_BY_TABLE = {
+  master_vessels: "SELECT COUNT(*) AS cnt FROM master_vessels",
+  master_buoys: "SELECT COUNT(*) AS cnt FROM master_buoys",
+  fuel_requests: "SELECT COUNT(*) AS cnt FROM fuel_requests",
+  fuel_reimburse_recap: "SELECT COUNT(*) AS cnt FROM fuel_reimburse_recap",
+  permit_records: "SELECT COUNT(*) AS cnt FROM permit_records",
+  catch_report_records: "SELECT COUNT(*) AS cnt FROM catch_report_records",
+  voyage_schedules: "SELECT COUNT(*) AS cnt FROM voyage_schedules",
+  sos_incidents: "SELECT COUNT(*) AS cnt FROM sos_incidents",
+} as const;
+
+type CountableTable = keyof typeof COUNT_SQL_BY_TABLE;
+
+const DELETE_SQL_BY_MODULE: Record<string, string> = {
+  vessels: "DELETE FROM master_vessels WHERE id = ?",
+  buoys: "DELETE FROM master_buoys WHERE id = ?",
+  fuel: "DELETE FROM fuel_requests WHERE id = ?",
+  permits: "DELETE FROM permit_records WHERE id = ?",
+  "catch-reports": "DELETE FROM catch_report_records WHERE id = ?",
+  schedules: "DELETE FROM voyage_schedules WHERE id = ?",
+  sos: "DELETE FROM sos_incidents WHERE id = ?",
+  capital: "DELETE FROM capital_expenses WHERE id = ?",
+};
+
+const ALLOWED_MODULES = new Set([
+  "vessels",
+  "buoys",
+  "fuel",
+  "permits",
+  "catch-reports",
+  "schedules",
+  "sos",
+  "capital",
+  "live-maps",
+  "analytics",
+]);
+
 function parseJson<T>(raw: unknown): T {
   if (typeof raw === "string") {
     return JSON.parse(raw) as T;
@@ -47,8 +96,8 @@ function parseJson<T>(raw: unknown): T {
   return raw as T;
 }
 
-async function getCount(table: string): Promise<number> {
-  const rows = await queryRows<RowDataPacket>(`SELECT COUNT(*) AS cnt FROM ${table}`);
+async function getCount(table: CountableTable): Promise<number> {
+  const rows = await queryRows<RowDataPacket>(COUNT_SQL_BY_TABLE[table]);
   return Number(rows[0]?.cnt ?? 0);
 }
 
@@ -270,13 +319,13 @@ export async function GET(
       }
       default:
         return NextResponse.json(
-          { ok: false, error: `Modul '${mod}' tidak dikenal.` },
+          { ok: false, error: "Modul tidak dikenal." },
           { status: 404 }
         );
     }
-  } catch (error) {
+  } catch {
     return NextResponse.json(
-      { ok: false, error: error instanceof Error ? error.message : "Gagal membaca database." },
+      { ok: false, error: "Gagal membaca data modul dari database." },
       { status: 500 }
     );
   }
@@ -290,137 +339,215 @@ export async function POST(
   if (!admin) return unauthorizedResponse();
 
   const { module: mod } = await ctx.params;
+  if (!ALLOWED_MODULES.has(mod)) {
+    return NextResponse.json(
+      { ok: false, error: "Modul tidak dikenal." },
+      { status: 404 }
+    );
+  }
 
   try {
-    const body = (await request.json()) as Record<string, unknown>;
+    const body = await readJsonObject(request, {
+      allowMediaPayload: mod === "vessels",
+    });
 
     switch (mod) {
       case "vessels": {
-        const item = body.item as VesselRecord;
+        const raw = assertPlainObject(body.item, "Data kapal");
+        const id = requireSafeId(raw.id, "ID kapal");
+        const name = requireText(raw.name, "Nama kapal", 1, 120);
+        const status = requireText(raw.status, "Status kapal", 1, 60);
+        const safePhotoUrl = assertSafeImageUrl(raw.photoUrl, "Foto kapal");
+        const item = {
+          ...raw,
+          id,
+          name,
+          status,
+          photoUrl: safePhotoUrl,
+        };
         await execSql(
           `INSERT INTO master_vessels (id, name, status, payload_json)
            VALUES (?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE name = VALUES(name), status = VALUES(status), payload_json = VALUES(payload_json)`,
-          [item.id, item.name, item.status, JSON.stringify(item)]
+          [id, name, status, JSON.stringify(item)]
         );
-        await recordActivity(admin.fullName, `Menyimpan data kapal ${item.name} (${item.id})`, "Kapal");
-        return NextResponse.json({ ok: true, id: item.id });
+        await recordActivity(admin.fullName, `Menyimpan data kapal ${name} (${id})`, "Kapal");
+        return NextResponse.json({ ok: true, id });
       }
       case "buoys": {
-        const item = body.item as BuoyRecord;
+        const raw = assertPlainObject(body.item, "Data mercusuar");
+        const id = requireSafeId(raw.id, "ID mercusuar");
+        const location = requireText(raw.location, "Lokasi mercusuar", 1, 120);
+        const status = requireText(raw.status, "Status mercusuar", 1, 60);
+        const zone = requireText(raw.zone, "Zona mercusuar", 1, 120);
+        const item = { ...raw, id, location, status, zone };
         await execSql(
           `INSERT INTO master_buoys (id, name, status, zone, payload_json)
            VALUES (?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE name = VALUES(name), status = VALUES(status), zone = VALUES(zone), payload_json = VALUES(payload_json)`,
-          [item.id, item.location, item.status, item.zone, JSON.stringify(item)]
+          [id, location, status, zone, JSON.stringify(item)]
         );
-        await recordActivity(admin.fullName, `Menyimpan data mercusuar ${item.id} (${item.location})`, "Mercusuar");
-        return NextResponse.json({ ok: true, id: item.id });
+        await recordActivity(admin.fullName, `Menyimpan data mercusuar ${id} (${location})`, "Mercusuar");
+        return NextResponse.json({ ok: true, id });
       }
       case "fuel": {
-        const record = body.record as FuelRecord | undefined;
-        const recap = body.recap as ReimburseRecapRow | undefined;
-        if (record) {
+        if (body.record === undefined && body.recap === undefined) {
+          throw new ValidationError("Data pengajuan atau rekap BBM wajib diisi.");
+        }
+        if (body.record !== undefined) {
+          const rec = assertPlainObject(body.record, "Data pengajuan BBM");
+          const id = requireSafeId(rec.id, "ID pengajuan BBM");
+          const vesselName = requireText(rec.vesselName, "Nama kapal", 1, 120);
+          const status = requireText(rec.status, "Status pengajuan BBM", 1, 60);
+          const station = requireText(rec.station, "SPBN", 1, 160);
+          const volumeL = requireFiniteNumber(rec.volumeL, "Volume BBM", 1, 100_000);
+          const pricePerL = requireFiniteNumber(rec.pricePerL, "Harga BBM per liter", 500, 200_000);
+          const safeRec = { ...rec, id, vesselName, status, station, volumeL, pricePerL };
           await execSql(
             `INSERT INTO fuel_requests (id, vessel_name, status, station, volume_l, price_per_l, payload_json)
              VALUES (?, ?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE vessel_name = VALUES(vessel_name), status = VALUES(status), station = VALUES(station), volume_l = VALUES(volume_l), price_per_l = VALUES(price_per_l), payload_json = VALUES(payload_json)`,
             [
-              record.id,
-              record.vesselName,
-              record.status,
-              record.station,
-              record.volumeL,
-              record.pricePerL,
-              JSON.stringify(record),
+              id,
+              vesselName,
+              status,
+              station,
+              volumeL,
+              pricePerL,
+              JSON.stringify(safeRec),
             ]
           );
-          await recordActivity(admin.fullName, `Memperbarui pengajuan BBM ${record.id} (${record.status})`, "BBM");
+          await recordActivity(admin.fullName, `Memperbarui pengajuan BBM ${id} (${status})`, "BBM");
         }
-        if (recap) {
+        if (body.recap !== undefined) {
+          const recap = assertPlainObject(body.recap, "Rekap reimburse BBM");
+          const vesselName = requireText(recap.vesselName, "Nama kapal", 1, 120);
+          const safeRecap = { ...recap, vesselName };
           await execSql(
             `INSERT INTO fuel_reimburse_recap (vessel_name, payload_json)
              VALUES (?, ?)
              ON DUPLICATE KEY UPDATE payload_json = VALUES(payload_json)`,
-            [recap.vesselName, JSON.stringify(recap)]
+            [vesselName, JSON.stringify(safeRecap)]
           );
         }
         return NextResponse.json({ ok: true });
       }
       case "permits": {
-        const item = body.item as PermitRecord;
+        const raw = assertPlainObject(body.item, "Data izin berlayar");
+        const id = requireSafeId(raw.id, "ID izin berlayar");
+        const shipName = requireText(raw.shipName, "Nama kapal", 1, 120);
+        const status = requireEnum(
+          raw.status,
+          ["Menunggu", "Disetujui", "Ditolak"] as const,
+          "Status izin berlayar"
+        );
+        const item = { ...raw, id, shipName, status };
         await execSql(
           `INSERT INTO permit_records (id, vessel_name, status, payload_json)
            VALUES (?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE vessel_name = VALUES(vessel_name), status = VALUES(status), payload_json = VALUES(payload_json)`,
-          [item.id, item.shipName, item.status, JSON.stringify(item)]
+          [id, shipName, status, JSON.stringify(item)]
         );
-        await recordActivity(admin.fullName, `Memperbarui izin berlayar ${item.id} (${item.status})`, "Izin");
-        return NextResponse.json({ ok: true, id: item.id });
+        await recordActivity(admin.fullName, `Memperbarui izin berlayar ${id} (${status})`, "Izin");
+        return NextResponse.json({ ok: true, id });
       }
       case "catch-reports": {
-        const item = body.item as CatchReportRecord;
+        const raw = assertPlainObject(body.item, "Data laporan tangkapan");
+        const id = requireSafeId(raw.id, "ID laporan tangkapan");
+        const shipName = requireText(raw.shipName, "Nama kapal", 1, 120);
+        const status = requireText(raw.status, "Status laporan tangkapan", 1, 60);
+        const totalKg = requireFiniteNumber(raw.totalKg, "Total tangkapan (kg)", 0, 1_000_000);
+        const item = { ...raw, id, shipName, status, totalKg };
         await execSql(
           `INSERT INTO catch_report_records (id, vessel_name, status, total_kg, payload_json)
            VALUES (?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE vessel_name = VALUES(vessel_name), status = VALUES(status), total_kg = VALUES(total_kg), payload_json = VALUES(payload_json)`,
-          [item.id, item.shipName, item.status, item.totalKg, JSON.stringify(item)]
+          [id, shipName, status, totalKg, JSON.stringify(item)]
         );
-        await recordActivity(admin.fullName, `Memperbarui laporan tangkapan ${item.id} (${item.status})`, "Laporan");
-        return NextResponse.json({ ok: true, id: item.id });
+        await recordActivity(admin.fullName, `Memperbarui laporan tangkapan ${id} (${status})`, "Laporan");
+        return NextResponse.json({ ok: true, id });
       }
       case "schedules": {
-        const item = body.item as ScheduleItem;
+        const raw = assertPlainObject(body.item, "Data jadwal pelayaran");
+        const id = requireSafeId(raw.id, "ID jadwal pelayaran");
+        const shipName = requireText(raw.shipName, "Nama kapal", 1, 120);
+        const status = requireText(raw.status, "Status jadwal pelayaran", 1, 60);
+        const departLabel = requireText(raw.departLabel, "Tanggal keberangkatan", 1, 80);
+        const item = { ...raw, id, shipName, status, departLabel };
         await execSql(
           `INSERT INTO voyage_schedules (id, vessel_name, status, depart_date, payload_json)
            VALUES (?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE vessel_name = VALUES(vessel_name), status = VALUES(status), depart_date = VALUES(depart_date), payload_json = VALUES(payload_json)`,
-          [item.id, item.shipName, item.status, item.departLabel, JSON.stringify(item)]
+          [id, shipName, status, departLabel, JSON.stringify(item)]
         );
-        await recordActivity(admin.fullName, `Menyimpan jadwal pelayaran ${item.id} (${item.shipName})`, "Pelayaran");
-        return NextResponse.json({ ok: true, id: item.id });
+        await recordActivity(admin.fullName, `Menyimpan jadwal pelayaran ${id} (${shipName})`, "Pelayaran");
+        return NextResponse.json({ ok: true, id });
       }
       case "sos": {
-        const item = body.item as IncidentRecord;
+        const raw = assertPlainObject(body.item, "Data insiden SOS");
+        const id = requireSafeId(raw.id, "ID insiden");
+        const shipName = requireText(raw.shipName, "Nama kapal", 1, 120);
+        const type = requireText(raw.type, "Jenis insiden", 1, 120);
+        const status = requireText(raw.status, "Status insiden", 1, 60);
+        const item = { ...raw, id, shipName, type, status };
         await execSql(
           `INSERT INTO sos_incidents (id, vessel_name, incident_type, status, payload_json)
            VALUES (?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE vessel_name = VALUES(vessel_name), incident_type = VALUES(incident_type), status = VALUES(status), payload_json = VALUES(payload_json)`,
-          [item.id, item.shipName, item.type, item.status, JSON.stringify(item)]
+          [id, shipName, type, status, JSON.stringify(item)]
         );
-        await recordActivity(admin.fullName, `Memperbarui insiden ${item.id} (${item.status})`, "SOS");
-        return NextResponse.json({ ok: true, id: item.id });
+        await recordActivity(admin.fullName, `Memperbarui insiden ${id} (${status})`, "SOS");
+        return NextResponse.json({ ok: true, id });
       }
       case "capital": {
-        const item = body.item as CustomExpenseEntry;
+        const raw = assertPlainObject(body.item, "Data pengeluaran");
+        const id = requireSafeId(raw.id, "ID pengeluaran");
+        const category = requireEnum(
+          raw.category,
+          ["kapal", "gaji", "bbm", "perawatan", "pelayaran", "pajak"] as const,
+          "Kategori pengeluaran"
+        );
+        const title = requireText(raw.title, "Judul pengeluaran", 1, 160);
+        const amountRp = requireFiniteNumber(
+          raw.amountRp,
+          "Nominal pengeluaran",
+          1,
+          100_000_000_000
+        );
+        const note = sanitizeText(raw.note, 500);
+        const dateLabel = sanitizeText(raw.dateLabel, 80, "Hari ini") || "Hari ini";
         await execSql(
           `INSERT INTO capital_expenses (id, category, title, amount_rp, note, date_label)
            VALUES (?, ?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE category = VALUES(category), title = VALUES(title), amount_rp = VALUES(amount_rp), note = VALUES(note), date_label = VALUES(date_label)`,
-          [item.id, item.category, item.title, item.amountRp, item.note, item.dateLabel]
+          [id, category, title, amountRp, note, dateLabel]
         );
-        await recordActivity(admin.fullName, `Mencatat pengeluaran ${item.title} (${item.id})`, "Keuangan");
-        return NextResponse.json({ ok: true, id: item.id });
+        await recordActivity(admin.fullName, `Mencatat pengeluaran ${title} (${id})`, "Keuangan");
+        return NextResponse.json({ ok: true, id });
       }
       case "live-maps":
       case "analytics": {
+        const state = assertPlainObject(body.state, "State modul");
         await execSql(
           `INSERT INTO module_state_store (module_key, payload_json, updated_by)
            VALUES (?, ?, ?)
            ON DUPLICATE KEY UPDATE payload_json = VALUES(payload_json), updated_by = VALUES(updated_by)`,
-          [mod, JSON.stringify(body.state ?? {}), admin.fullName]
+          [mod, JSON.stringify(state), admin.fullName]
         );
         return NextResponse.json({ ok: true });
       }
       default:
         return NextResponse.json(
-          { ok: false, error: `Modul '${mod}' tidak dikenal.` },
+          { ok: false, error: "Modul tidak dikenal." },
           { status: 404 }
         );
     }
   } catch (error) {
+    if (error instanceof ValidationError) {
+      return validationErrorResponse(error);
+    }
     return NextResponse.json(
-      { ok: false, error: error instanceof Error ? error.message : "Gagal menyimpan ke database." },
+      { ok: false, error: "Gagal menyimpan data modul ke database." },
       { status: 500 }
     );
   }
@@ -433,36 +560,29 @@ export async function DELETE(
   const admin = await getAuthenticatedAdmin();
   if (!admin) return unauthorizedResponse();
 
-  const { module: mod } = await ctx.params;
-  const { searchParams } = new URL(request.url);
-  const id = (searchParams.get("id") ?? "").trim();
-  if (!id) {
+  try {
+    const { module: mod } = await ctx.params;
+    const deleteSql = DELETE_SQL_BY_MODULE[mod];
+    if (!deleteSql) {
+      return NextResponse.json(
+        { ok: false, error: "Penghapusan tidak didukung untuk modul ini." },
+        { status: 400 }
+      );
+    }
+
+    const { searchParams } = new URL(request.url);
+    const id = requireSafeId(searchParams.get("id"), "ID");
+
+    await execSql(deleteSql, [id]);
+    await recordActivity(admin.fullName, `Menghapus data ${mod} (${id})`, "Sistem");
+    return NextResponse.json({ ok: true, id });
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return validationErrorResponse(error);
+    }
     return NextResponse.json(
-      { ok: false, error: "Parameter id wajib diisi." },
-      { status: 400 }
+      { ok: false, error: "Gagal menghapus data dari database." },
+      { status: 500 }
     );
   }
-
-  const tableMap: Record<string, string> = {
-    vessels: "master_vessels",
-    buoys: "master_buoys",
-    fuel: "fuel_requests",
-    permits: "permit_records",
-    "catch-reports": "catch_report_records",
-    schedules: "voyage_schedules",
-    sos: "sos_incidents",
-    capital: "capital_expenses",
-  };
-
-  const table = tableMap[mod];
-  if (!table) {
-    return NextResponse.json(
-      { ok: false, error: `Penghapusan tidak didukung untuk modul '${mod}'.` },
-      { status: 400 }
-    );
-  }
-
-  await execSql(`DELETE FROM ${table} WHERE id = ?`, [id]);
-  await recordActivity(admin.fullName, `Menghapus data ${mod} (${id})`, "Sistem");
-  return NextResponse.json({ ok: true, id });
 }

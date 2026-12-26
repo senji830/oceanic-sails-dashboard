@@ -2,6 +2,14 @@ import { connection } from "next/server";
 import type { RowDataPacket } from "mysql2/promise";
 import { getAuthenticatedAdmin, unauthorizedResponse } from "@/lib/api-auth";
 import { execSql, queryRows, recordActivity } from "@/lib/db";
+import {
+  readJsonObject,
+  requireEnum,
+  requirePositiveInt,
+  sanitizeText,
+  ValidationError,
+  validationErrorResponse,
+} from "@/lib/security";
 
 interface BuoyRow extends RowDataPacket {
   code: string;
@@ -163,10 +171,11 @@ export async function GET() {
         kruTotal,
       },
     });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Gagal memuat data dashboard";
-    return Response.json({ ok: false, error: message }, { status: 500 });
+  } catch {
+    return Response.json(
+      { ok: false, error: "Gagal memuat data dashboard dari database." },
+      { status: 500 }
+    );
   }
 }
 
@@ -174,65 +183,70 @@ export async function PATCH(request: Request) {
   const admin = await getAuthenticatedAdmin();
   if (!admin) return unauthorizedResponse();
   try {
-    const body = (await request.json()) as {
-      type?: "permit" | "catch" | "fuel";
-      id?: number;
-      status?: string;
-      vesselName?: string;
-    };
+    const body = await readJsonObject(request, { maxBytes: 16 * 1024 });
 
-    if (!body.type || !body.id || !body.status) {
-      return Response.json(
-        { error: "Parameter pembaruan tidak lengkap." },
-        { status: 400 }
-      );
-    }
+    const type = requireEnum(
+      body.type,
+      ["permit", "catch", "fuel"] as const,
+      "Tipe pembaruan"
+    );
+    const id = requirePositiveInt(body.id, "ID data");
+    const vesselName = sanitizeText(body.vesselName, 120);
 
-    if (body.type === "permit") {
-      if (!["Menunggu", "Disetujui", "Ditolak"].includes(body.status)) {
-        return Response.json({ error: "Status izin tidak valid." }, { status: 400 });
-      }
-      await execSql("UPDATE sailing_permits SET status = ? WHERE id = ?", [
+    if (type === "permit") {
+      const status = requireEnum(
         body.status,
-        body.id,
+        ["Menunggu", "Disetujui", "Ditolak"] as const,
+        "Status izin"
+      );
+      await execSql("UPDATE sailing_permits SET status = ? WHERE id = ?", [
+        status,
+        id,
       ]);
       await recordActivity(
-        "Admin",
-        `Izin berlayar ${body.vesselName ?? `#${body.id}`} diubah menjadi ${body.status}`,
+        admin.fullName,
+        `Izin berlayar ${vesselName || `#${id}`} diubah menjadi ${status}`,
         "Izin"
       );
-    } else if (body.type === "catch") {
-      if (!["Tercatat", "Perlu koreksi", "Terverifikasi"].includes(body.status)) {
-        return Response.json({ error: "Status laporan tidak valid." }, { status: 400 });
-      }
-      await execSql("UPDATE catch_reports SET status = ? WHERE id = ?", [
+    } else if (type === "catch") {
+      const status = requireEnum(
         body.status,
-        body.id,
+        ["Tercatat", "Perlu koreksi", "Terverifikasi"] as const,
+        "Status laporan"
+      );
+      await execSql("UPDATE catch_reports SET status = ? WHERE id = ?", [
+        status,
+        id,
       ]);
       await recordActivity(
-        "Admin",
-        `Laporan tangkapan ${body.vesselName ?? `#${body.id}`} diubah menjadi ${body.status}`,
+        admin.fullName,
+        `Laporan tangkapan ${vesselName || `#${id}`} diubah menjadi ${status}`,
         "Laporan"
       );
-    } else if (body.type === "fuel") {
-      if (!["Perlu verifikasi", "Terverifikasi"].includes(body.status)) {
-        return Response.json({ error: "Status BBM tidak valid." }, { status: 400 });
-      }
-      await execSql("UPDATE fuel_refills SET status = ? WHERE id = ?", [
+    } else if (type === "fuel") {
+      const status = requireEnum(
         body.status,
-        body.id,
+        ["Perlu verifikasi", "Terverifikasi"] as const,
+        "Status BBM"
+      );
+      await execSql("UPDATE fuel_refills SET status = ? WHERE id = ?", [
+        status,
+        id,
       ]);
       await recordActivity(
-        "Admin",
-        `Verifikasi BBM ${body.vesselName ?? `#${body.id}`} selesai (${body.status})`,
+        admin.fullName,
+        `Verifikasi BBM ${vesselName || `#${id}`} selesai (${status})`,
         "BBM"
       );
     }
 
     return Response.json({ ok: true });
-  } catch {
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return validationErrorResponse(error);
+    }
     return Response.json(
-      { error: "Gagal memperbarui status di database." },
+      { ok: false, error: "Gagal memperbarui status di database." },
       { status: 500 }
     );
   }

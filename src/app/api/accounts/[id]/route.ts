@@ -10,6 +10,54 @@ import {
   type AccountDocumentItem,
   type FullAccountProfile,
 } from "@/lib/account-types";
+import {
+  assertPlainObject,
+  assertValidOptionalEmail,
+  readJsonObject,
+  requireEnum,
+  requireSafeId,
+  requireText,
+  safeDecodeParam,
+  sanitizeText,
+  ValidationError,
+  validationErrorResponse,
+} from "@/lib/security";
+
+const ALLOWED_DOC_STATUSES = [
+  "Lengkap",
+  "Berakhir 40 hari",
+  "Menyusul",
+  "Opsional",
+] as const;
+
+function sanitizeDocumentsUpdate(rawDocs: unknown): AccountDocumentItem[] {
+  if (!Array.isArray(rawDocs)) {
+    throw new ValidationError("Daftar dokumen tidak valid.");
+  }
+  if (rawDocs.length > 25) {
+    throw new ValidationError("Jumlah dokumen melebihi batas maksimum (25).");
+  }
+  return rawDocs.map((entry, idx) => {
+    const obj = assertPlainObject(entry, `Dokumen #${idx + 1}`);
+    const requiredLabel =
+      obj.requiredLabel === "Opsional" ? "Opsional" : "Wajib";
+    const fallbackStatus =
+      requiredLabel === "Opsional" ? "Opsional" : "Menyusul";
+    const status =
+      typeof obj.status === "string" &&
+      (ALLOWED_DOC_STATUSES as readonly string[]).includes(obj.status)
+        ? (obj.status as AccountDocumentItem["status"])
+        : fallbackStatus;
+    return {
+      docName: requireText(obj.docName, `Nama dokumen #${idx + 1}`, 1, 120),
+      requiredLabel,
+      docNumber: sanitizeText(obj.docNumber, 80),
+      validUntil: sanitizeText(obj.validUntil, 40),
+      fileName: sanitizeText(obj.fileName, 180),
+      status,
+    };
+  });
+}
 
 interface FullCrewDbRow extends RowDataPacket {
   id: number;
@@ -184,7 +232,14 @@ export async function GET(
   if (!admin) return unauthorizedResponse();
   try {
     const { id } = await ctx.params;
-    const accountCode = decodeURIComponent(id);
+    const decoded = safeDecodeParam(id);
+    if (!decoded) {
+      return Response.json(
+        { ok: false, error: "ID akun tidak valid." },
+        { status: 400 }
+      );
+    }
+    const accountCode = requireSafeId(decoded, "ID akun");
     const [account, vessels] = await Promise.all([
       fetchFullProfile(accountCode),
       queryRows<VesselNameRow>("SELECT name FROM vessels ORDER BY id ASC"),
@@ -203,9 +258,13 @@ export async function GET(
       vessels: vessels.map((v) => v.name),
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Gagal memuat detail akun";
-    return Response.json({ ok: false, error: message }, { status: 500 });
+    if (error instanceof ValidationError) {
+      return validationErrorResponse(error);
+    }
+    return Response.json(
+      { ok: false, error: "Gagal memuat detail akun dari database." },
+      { status: 500 }
+    );
   }
 }
 
@@ -217,49 +276,37 @@ export async function PATCH(
   if (!admin) return unauthorizedResponse();
   try {
     const { id } = await ctx.params;
-    const accountCode = decodeURIComponent(id);
+    const decoded = safeDecodeParam(id);
+    if (!decoded) {
+      return Response.json(
+        { ok: false, error: "ID akun tidak valid." },
+        { status: 400 }
+      );
+    }
+    const accountCode = requireSafeId(decoded, "ID akun");
 
     const current = await fetchFullProfile(accountCode);
     if (!current) {
       return Response.json(
-        { error: "Akun tidak ditemukan." },
+        { ok: false, error: "Akun tidak ditemukan." },
         { status: 404 }
       );
     }
 
-    const body = (await request.json()) as {
-      action?: "edit" | "reset_password" | "toggle_status" | "send_email";
-      name?: string;
-      role?: "Nahkoda" | "Kru";
-      jobTitle?: string;
-      ship?: string;
-      contact?: string;
-      email?: string;
-      nik?: string;
-      birthPlace?: string;
-      birthDate?: string;
-      gender?: string;
-      bloodType?: string;
-      address?: string;
-      village?: string;
-      district?: string;
-      ktpFileName?: string;
-      ktpVerified?: boolean;
-      photoUploaded?: boolean;
-      emergencyName?: string;
-      emergencyRelation?: string;
-      emergencyPhone?: string;
-      joinedDate?: string;
-      workStatus?: string;
-      status?: "Aktif" | "Nonaktif";
-      newPin?: string;
-      documents?: AccountDocumentItem[];
-    };
+    const body = await readJsonObject(request, { maxBytes: 64 * 1024 });
+    const action =
+      body.action === undefined
+        ? "edit"
+        : requireEnum(
+            body.action,
+            ["edit", "reset_password", "toggle_status", "send_email"] as const,
+            "Aksi pembaruan akun"
+          );
 
     const nowTime = formatTimeLabel();
 
-    if (body.action === "reset_password") {
-      const nextPin = (body.newPin ?? "").trim() || generateInitialPassword();
+    if (action === "reset_password") {
+      const nextPin = sanitizeText(body.newPin, 64) || generateInitialPassword();
       const pinHash = hashSecret(nextPin);
       await execSql(
         `UPDATE crew_accounts
@@ -269,15 +316,22 @@ export async function PATCH(
       );
       await execSql(
         "INSERT INTO account_activity_logs (account_code, title, time_label) VALUES (?, ?, ?)",
-        [accountCode, "Kata sandi direset oleh Admin", `Hari ini, ${nowTime}`]
+        [accountCode, `Kata sandi direset oleh ${admin.fullName}`, `Hari ini, ${nowTime}`]
       );
       await recordActivity(
-        "Admin",
+        admin.fullName,
         `Reset kata sandi akun ${current.name} (${accountCode})`,
         "Akun"
       );
-    } else if (body.action === "send_email") {
-      const nextEmail = (body.email ?? current.email).trim() || current.email;
+    } else if (action === "send_email") {
+      const candidateEmail =
+        body.email !== undefined
+          ? assertValidOptionalEmail(body.email, "Email")
+          : current.email;
+      const nextEmail = candidateEmail || current.email;
+      if (!nextEmail) {
+        throw new ValidationError("Alamat email akun belum diisi.");
+      }
       const sentDate = `Hari ini, ${nowTime}`;
       await execSql(
         "UPDATE crew_accounts SET email = ?, email_sent_at = ? WHERE account_code = ?",
@@ -292,15 +346,15 @@ export async function PATCH(
         ]
       );
       await recordActivity(
-        "Admin",
+        admin.fullName,
         `Mengirim email kredensial akun ${current.name} (${accountCode})`,
         "Akun"
       );
-    } else if (body.action === "toggle_status") {
+    } else if (action === "toggle_status") {
       const nextStatus = current.status === "Aktif" ? "Nonaktif" : "Aktif";
       await execSql(
-        "UPDATE crew_accounts SET status = ?, updated_label = ? WHERE account_code = ?",
-        [nextStatus, `Hari ini, ${nowTime}`, accountCode]
+        "UPDATE crew_accounts SET status = ?, updated_by = ?, updated_label = ? WHERE account_code = ?",
+        [nextStatus, admin.fullName, `Hari ini, ${nowTime}`, accountCode]
       );
       await execSql(
         "INSERT INTO account_activity_logs (account_code, title, time_label) VALUES (?, ?, ?)",
@@ -311,25 +365,39 @@ export async function PATCH(
         ]
       );
       await recordActivity(
-        "Admin",
+        admin.fullName,
         `Status akun ${current.name} (${accountCode}) diubah ke ${nextStatus}`,
         "Akun"
       );
     } else {
-      const nextName = (body.name ?? current.name).trim() || current.name;
+      const nextName =
+        body.name !== undefined
+          ? requireText(body.name, "Nama lengkap", 2, 120)
+          : current.name;
       const nextRole =
-        body.role === "Nahkoda" || body.role === "Kru"
-          ? body.role
+        body.role !== undefined
+          ? requireEnum(body.role, ["Nahkoda", "Kru"] as const, "Peran")
           : current.role;
-      const nextJobTitle = (body.jobTitle ?? current.jobTitle).trim() || current.jobTitle;
-      const nextShip = (body.ship ?? current.ship).trim() || current.ship;
-      const nextContact = (body.contact ?? current.contact).trim() || current.contact;
-      const nextEmail = (body.email ?? current.email).trim();
+      const nextJobTitle =
+        sanitizeText(body.jobTitle, 100) || current.jobTitle;
+      const nextShip = sanitizeText(body.ship, 120) || current.ship;
+      const nextContact =
+        body.contact !== undefined
+          ? requireText(body.contact, "Nomor telepon", 5, 40)
+          : current.contact;
+      const nextEmail =
+        body.email !== undefined
+          ? assertValidOptionalEmail(body.email, "Email")
+          : current.email;
       const nextStatus =
-        body.status === "Aktif" || body.status === "Nonaktif"
-          ? body.status
+        body.status !== undefined
+          ? requireEnum(body.status, ["Aktif", "Nonaktif"] as const, "Status akun")
           : current.status;
       const nextInitials = makeInitials(nextName);
+      const docsUpdate =
+        body.documents !== undefined
+          ? sanitizeDocumentsUpdate(body.documents)
+          : null;
 
       await execSql(
         `UPDATE crew_accounts SET
@@ -338,7 +406,7 @@ export async function PATCH(
           gender = ?, blood_type = ?, address = ?, village = ?, district = ?,
           ktp_file_name = ?, ktp_verified = ?, photo_uploaded = ?,
           emergency_name = ?, emergency_relation = ?, emergency_phone = ?,
-          joined_date = ?, work_status = ?, status = ?, updated_label = ?
+          joined_date = ?, work_status = ?, status = ?, updated_by = ?, updated_label = ?
          WHERE account_code = ?`,
         [
           nextName,
@@ -348,15 +416,15 @@ export async function PATCH(
           nextShip,
           nextContact,
           nextEmail,
-          (body.nik ?? current.nik).trim(),
-          (body.birthPlace ?? current.birthPlace).trim(),
-          (body.birthDate ?? current.birthDate).trim(),
-          (body.gender ?? current.gender).trim(),
-          (body.bloodType ?? current.bloodType).trim(),
-          (body.address ?? current.address).trim(),
-          (body.village ?? current.village).trim(),
-          (body.district ?? current.district).trim(),
-          (body.ktpFileName ?? current.ktpFileName).trim(),
+          body.nik !== undefined ? sanitizeText(body.nik, 32) : current.nik,
+          body.birthPlace !== undefined ? sanitizeText(body.birthPlace, 80) : current.birthPlace,
+          body.birthDate !== undefined ? sanitizeText(body.birthDate, 40) : current.birthDate,
+          body.gender !== undefined ? sanitizeText(body.gender, 30) : current.gender,
+          body.bloodType !== undefined ? sanitizeText(body.bloodType, 10) : current.bloodType,
+          body.address !== undefined ? sanitizeText(body.address, 255) : current.address,
+          body.village !== undefined ? sanitizeText(body.village, 80) : current.village,
+          body.district !== undefined ? sanitizeText(body.district, 80) : current.district,
+          body.ktpFileName !== undefined ? sanitizeText(body.ktpFileName, 180) : current.ktpFileName,
           body.ktpVerified !== undefined
             ? body.ktpVerified
               ? 1
@@ -371,22 +439,23 @@ export async function PATCH(
             : current.photoUploaded
             ? 1
             : 0,
-          (body.emergencyName ?? current.emergencyName).trim(),
-          (body.emergencyRelation ?? current.emergencyRelation).trim(),
-          (body.emergencyPhone ?? current.emergencyPhone).trim(),
-          (body.joinedDate ?? current.joinedDate).trim(),
-          (body.workStatus ?? current.workStatus).trim(),
+          body.emergencyName !== undefined ? sanitizeText(body.emergencyName, 120) : current.emergencyName,
+          body.emergencyRelation !== undefined ? sanitizeText(body.emergencyRelation, 60) : current.emergencyRelation,
+          body.emergencyPhone !== undefined ? sanitizeText(body.emergencyPhone, 40) : current.emergencyPhone,
+          body.joinedDate !== undefined ? sanitizeText(body.joinedDate, 40) : current.joinedDate,
+          body.workStatus !== undefined ? sanitizeText(body.workStatus, 40) : current.workStatus,
           nextStatus,
+          admin.fullName,
           `Hari ini, ${nowTime}`,
           accountCode,
         ]
       );
 
-      if (Array.isArray(body.documents)) {
+      if (docsUpdate) {
         await execSql("DELETE FROM account_documents WHERE account_code = ?", [
           accountCode,
         ]);
-        for (const doc of body.documents) {
+        for (const doc of docsUpdate) {
           await execSql(
             `INSERT INTO account_documents
               (account_code, doc_name, required_label, doc_number, valid_until, file_name, status)
@@ -394,11 +463,11 @@ export async function PATCH(
             [
               accountCode,
               doc.docName,
-              doc.requiredLabel === "Opsional" ? "Opsional" : "Wajib",
-              doc.docNumber ?? "",
-              doc.validUntil ?? "",
-              doc.fileName ?? "",
-              doc.status ?? (doc.requiredLabel === "Opsional" ? "Opsional" : "Menyusul"),
+              doc.requiredLabel,
+              doc.docNumber,
+              doc.validUntil,
+              doc.fileName,
+              doc.status,
             ]
           );
         }
@@ -406,10 +475,10 @@ export async function PATCH(
 
       await execSql(
         "INSERT INTO account_activity_logs (account_code, title, time_label) VALUES (?, ?, ?)",
-        [accountCode, "Data akun diperbarui oleh Admin", `Hari ini, ${nowTime}`]
+        [accountCode, `Data akun diperbarui oleh ${admin.fullName}`, `Hari ini, ${nowTime}`]
       );
       await recordActivity(
-        "Admin",
+        admin.fullName,
         `Memperbarui data akun ${nextName} (${accountCode})`,
         "Akun"
       );
@@ -417,9 +486,12 @@ export async function PATCH(
 
     const updated = await fetchFullProfile(accountCode);
     return Response.json({ ok: true, account: updated });
-  } catch {
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return validationErrorResponse(error);
+    }
     return Response.json(
-      { error: "Gagal memperbarui akun di database." },
+      { ok: false, error: "Gagal memperbarui akun di database." },
       { status: 500 }
     );
   }
@@ -433,7 +505,14 @@ export async function DELETE(
   if (!admin) return unauthorizedResponse();
   try {
     const { id } = await ctx.params;
-    const accountCode = decodeURIComponent(id);
+    const decoded = safeDecodeParam(id);
+    if (!decoded) {
+      return Response.json(
+        { ok: false, error: "ID akun tidak valid." },
+        { status: 400 }
+      );
+    }
+    const accountCode = requireSafeId(decoded, "ID akun");
 
     await execSql("DELETE FROM account_documents WHERE account_code = ?", [
       accountCode,
@@ -451,16 +530,19 @@ export async function DELETE(
     );
     if (result.affectedRows === 0) {
       return Response.json(
-        { error: "Akun tidak ditemukan." },
+        { ok: false, error: "Akun tidak ditemukan." },
         { status: 404 }
       );
     }
 
-    await recordActivity("Admin", `Menghapus akun ${accountCode}`, "Akun");
+    await recordActivity(admin.fullName, `Menghapus akun ${accountCode}`, "Akun");
     return Response.json({ ok: true });
-  } catch {
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return validationErrorResponse(error);
+    }
     return Response.json(
-      { error: "Gagal menghapus akun dari database." },
+      { ok: false, error: "Gagal menghapus akun dari database." },
       { status: 500 }
     );
   }

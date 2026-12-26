@@ -8,7 +8,7 @@
 ├── dokumentasi.md                             # Dokumentasi ringkas lama (root)
 ├── docs/                                      # Dokumentasi modular ini
 ├── package.json                               # Dependensi & skrip npm
-├── next.config.ts                             # cacheComponents, partialPrefetching, turbopack CSS loader
+├── next.config.ts                             # cacheComponents, CSP & HTTP security headers, turbopack CSS loader
 ├── tsconfig.json                              # TypeScript strict + alias @/* -> src/*
 ├── eslint.config.mjs                          # Konfigurasi ESLint 9 + eslint-config-next
 ├── .env.example                               # Template variabel environment MySQL
@@ -20,7 +20,7 @@
 ├── public/
 │   └── ui/                                    # Aset merek & ilustrasi asli (jangan ditimpa)
 └── src/
-    ├── proxy.ts                               # Guard rute & API: validasi sesi, redirect /login, 401 API
+    ├── proxy.ts                               # Guard sesi rute/API + proteksi CSRF Origin untuk mutasi API
     ├── app/
     │   ├── favicon.ico                        # Favicon multi-ukuran (16/32/48px) logo Oceanic Sails
     │   ├── icon.png                           # Ikon tab browser 192x192 (latar bulat putih)
@@ -130,6 +130,8 @@
         ├── auth.ts                            # hashSecret, verifySecret, sesi admin, getSessionAdmin
         ├── session-store.ts                   # SESSION_COOKIE_NAME, AdminUser, getAdminBySessionToken
         ├── api-auth.ts                        # getAuthenticatedAdmin, unauthorizedResponse (guard API)
+        ├── security.ts                        # Validasi input server, anti-prototype-pollution, anti-XSS URL, anti-SSRF
+        ├── csv.ts                             # Sanitasi sel & pembangun CSV aman (anti CSV Formula Injection)
         ├── module-client.ts                   # Helper fetch/post/delete untuk /api/modules/[module]
         └── account-types.ts                   # Tipe akun, DEFAULT_DOCUMENTS, helper kelengkapan
 ```
@@ -142,7 +144,9 @@
 | `src/lib/auth.ts` | Hash/verify scrypt, create/delete session, `getSessionAdmin` | Cookie dibaca via `cookies()` dari `next/headers`; validasi token didelegasikan ke `session-store.ts` |
 | `src/lib/session-store.ts` | `SESSION_COOKIE_NAME`, tipe `AdminUser`, `getAdminBySessionToken` | Dipakai bersama oleh `auth.ts` (Route Handler) dan `proxy.ts` (guard global) |
 | `src/lib/api-auth.ts` | `getAuthenticatedAdmin()`, `unauthorizedResponse()` | Guard lapis kedua di Route Handler terproteksi (mengembalikan 401 JSON) |
-| `src/proxy.ts` | Proxy Next.js 16: validasi sesi per request, redirect halaman ke `/login`, 401 untuk API, redirect pengguna login dari `/` & `/login` ke `/dashboard`, daftar `PUBLIC_PATHS` | Matcher mengecualikan `_next/`, `ui/`, ikon/gambar. Tambah rute publik baru ke `PUBLIC_PATHS` |
+| `src/lib/security.ts` | Validasi body JSON, panjang payload, enum, ID aman, email, URL gambar anti-XSS, URL eksternal anti-SSRF | Dipakai oleh seluruh Route Handler mutasi & parameter dinamis |
+| `src/lib/csv.ts` | `sanitizeCsvCell`, `buildSafeCsv` | Menetralkan karakter awal formula (`=`, `+`, `-`, `@`) pada seluruh ekspor CSV |
+| `src/proxy.ts` | Proxy Next.js 16: validasi sesi per request, proteksi CSRF Origin pada mutasi `/api/*`, redirect halaman ke `/login`, 401 untuk API, redirect pengguna login dari `/` & `/login` ke `/dashboard`, daftar `PUBLIC_PATHS` | Matcher mengecualikan `_next/`, `ui/`, ikon/gambar. Tambah rute publik baru ke `PUBLIC_PATHS` |
 | `src/lib/account-types.ts` | Kontrak tipe `AccountSummary`, `FullAccountProfile`, dokumen default, kelengkapan | Dipakai API dan UI akun |
 | `src/components/admin-shell.tsx` | Navigasi utama seluruh halaman admin | Tambah menu baru di `NAV_GROUPS` + union `activeHref` |
 | `src/app/api/accounts/route.ts` | GET daftar + nextCodes, POST buat akun | Kode akun otomatis dihitung di sini |

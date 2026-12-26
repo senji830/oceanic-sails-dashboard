@@ -19,13 +19,11 @@ export async function GET() {
       database: info?.db_name ?? process.env.DB_NAME ?? "oceanic_sails_admin",
       version: info?.version ?? "unknown",
     });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Gagal terhubung ke MySQL Laragon";
+  } catch {
     return Response.json(
       {
         ok: false,
-        error: message,
+        error: "Database tidak dapat dihubungi.",
       },
       { status: 503 }
     );

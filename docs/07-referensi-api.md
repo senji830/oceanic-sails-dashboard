@@ -53,10 +53,10 @@ Response 200:
 }
 ```
 
-Response 503 (gagal koneksi):
+Response 503 (gagal koneksi, tanpa membocorkan detail host/skema internal):
 
 ```json
-{ "ok": false, "error": "connect ECONNREFUSED 127.0.0.1:3306" }
+{ "ok": false, "error": "Database tidak dapat dihubungi." }
 ```
 
 ---
@@ -448,8 +448,14 @@ Endpoint generik terproteksi (helper klien di `src/lib/module-client.ts`) dengan
 
 ---
 
-## Konvensi Error dan Status
+## Konvensi Error, Validasi, dan Status
 
-- Error validasi/auth dari handler tertentu memakai bentuk `{ "error": "..." }`; handler GET umumnya memakai `{ "ok": false, "error": "..." }`. Klien memeriksa `res.ok` dan/atau `data.ok`.
+- Seluruh endpoint mutasi (`POST`, `PATCH`, `DELETE`) dan parameter rute dinamis memvalidasi input di sisi server melalui `src/lib/security.ts`:
+  - `400 Bad Request`: format JSON tidak valid, field wajib kosong, panjang/nilai di luar batas, enum/kunci pengaturan tidak dikenal, ID tidak valid, URL gambar tidak aman (anti-XSS), atau URL endpoint mengarah ke alamat lokal/privat (anti-SSRF).
+  - `403 Forbidden`: permintaan mutasi `/api/*` dengan header `Origin` lintas domain (proteksi CSRF di `src/proxy.ts`), atau akun admin berstatus nonaktif saat login.
+  - `413 Payload Too Large`: ukuran body JSON melebihi batas yang ditetapkan (`8 KB` login, `16 KB` dashboard, `64 KB` akun, `256 KB` standar, `7 MB` unggah media base64).
+  - `500`/`503`: selalu mengembalikan pesan generik Bahasa Indonesia tanpa membocorkan pesan internal MySQL.
+- Seluruh respons `/api/*` menyertakan header `Cache-Control: no-store, no-cache, must-revalidate, private` beserta header keamanan global (CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`).
+- Error validasi/auth mengembalikan `{ "ok": false, "error": "..." }` (atau `{ "error": "..." }` pada beberapa respons login). Klien memeriksa `res.ok` dan/atau `data.ok`.
 - Handler `POST /api/auth/login` dan `POST /api/auth/logout` tidak memanggil `connection()` karena bukan `GET`; handler `GET` (health, auth/me, dashboard, accounts, accounts/[id], settings, modules/[module]) memanggil `await connection()`.
 - Tipe konteks route dinamis: `RouteContext<"/api/accounts/[id]">` dan `RouteContext<"/api/modules/[module]">` dengan `await ctx.params`.

@@ -9,6 +9,128 @@ import {
   type OperatorRole,
   type SettingsStoreState,
 } from "@/components/settings-data";
+import {
+  assertPlainObject,
+  assertSafeExternalUrl,
+  assertSafeImageUrl,
+  assertValidOptionalEmail,
+  readJsonObject,
+  requireEnum,
+  requireSafeId,
+  requireText,
+  sanitizeText,
+  ValidationError,
+  validationErrorResponse,
+} from "@/lib/security";
+
+const ALLOWED_SETTINGS_KEYS = new Set<string>([
+  "permissions",
+  "operatorLogs",
+  "portInfo",
+  "appIdentity",
+  "eligibilityRules",
+  "voyageStandards",
+  "notificationChannels",
+  "lastBackupText",
+  "gateway",
+  "scannerDevices",
+  "satellite",
+  "weather",
+  "weatherSyncLogs",
+  "lastSatPing",
+  "lastGatewayPing",
+  "lastWeatherSyncTime",
+]);
+
+const ALLOWED_OPERATOR_ROLES = [
+  "Super Admin",
+  "Admin Pelabuhan",
+  "Operator Dermaga",
+  "Petugas TPI & Keuangan",
+] as const;
+
+function validateSettingsUpdateEntry(key: string, val: unknown): unknown {
+  if (!ALLOWED_SETTINGS_KEYS.has(key)) {
+    throw new ValidationError("Kunci pengaturan tidak dikenal.");
+  }
+
+  if (key === "appIdentity") {
+    const obj = assertPlainObject(val, "Identitas aplikasi");
+    const safePreview = assertSafeImageUrl(obj.logoPreviewUrl, "Logo aplikasi");
+    const safeLegacy = assertSafeImageUrl(obj.logoUrl, "Logo aplikasi");
+    const cleaned: Record<string, unknown> = {
+      ...obj,
+      logoPreviewUrl: safePreview ?? "",
+    };
+    if ("logoUrl" in obj) {
+      cleaned.logoUrl = safeLegacy ?? "";
+    }
+    return cleaned;
+  }
+
+  if (key === "weather") {
+    const obj = assertPlainObject(val, "Konfigurasi API Cuaca");
+    if (obj.endpointUrl !== undefined && obj.endpointUrl !== "") {
+      return {
+        ...obj,
+        endpointUrl: assertSafeExternalUrl(
+          obj.endpointUrl,
+          "URL Endpoint API Cuaca",
+          ["https:"]
+        ),
+      };
+    }
+    return obj;
+  }
+
+  if (key === "satellite") {
+    const obj = assertPlainObject(val, "Konfigurasi Satelit");
+    if (obj.endpointUrl !== undefined && obj.endpointUrl !== "") {
+      return {
+        ...obj,
+        endpointUrl: assertSafeExternalUrl(
+          obj.endpointUrl,
+          "URL Endpoint Satelit",
+          ["https:", "wss:"]
+        ),
+      };
+    }
+    return obj;
+  }
+
+  if (
+    key === "portInfo" ||
+    key === "eligibilityRules" ||
+    key === "voyageStandards" ||
+    key === "gateway"
+  ) {
+    return assertPlainObject(val, `Pengaturan ${key}`);
+  }
+
+  if (
+    key === "permissions" ||
+    key === "operatorLogs" ||
+    key === "notificationChannels" ||
+    key === "scannerDevices" ||
+    key === "weatherSyncLogs"
+  ) {
+    if (!Array.isArray(val)) {
+      throw new ValidationError(`Format ${key} harus berupa array.`);
+    }
+    return val;
+  }
+
+  if (
+    key === "lastBackupText" ||
+    key === "lastSatPing" ||
+    key === "lastGatewayPing" ||
+    key === "lastWeatherSyncTime"
+  ) {
+    return sanitizeText(val, 200);
+  }
+
+  return val;
+}
 
 interface AdminListRow extends RowDataPacket {
   admin_code: string;
@@ -139,9 +261,9 @@ export async function GET() {
   try {
     const state = await readFullSettingsState();
     return NextResponse.json({ ok: true, state });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
-      { ok: false, error: error instanceof Error ? error.message : "Gagal memuat pengaturan." },
+      { ok: false, error: "Gagal memuat pengaturan dari database." },
       { status: 500 }
     );
   }
@@ -152,22 +274,33 @@ export async function PATCH(request: Request) {
   if (!admin) return unauthorizedResponse();
 
   try {
-    const body = (await request.json()) as {
-      action?: string;
-      operator?: OperatorAccount;
-      updates?: Partial<SettingsStoreState>;
-      logTitle?: string;
-      logMeta?: string;
-    };
+    const body = await readJsonObject(request, { allowMediaPayload: true });
+    if (body.action !== undefined && body.action !== "upsert_operator") {
+      throw new ValidationError("Aksi pengaturan tidak valid.");
+    }
 
     await ensureSettingsSeeded();
 
-    if (body.action === "upsert_operator" && body.operator) {
-      const op = body.operator;
-      const code = op.id.trim();
-      const name = op.name.trim();
-      const email = op.email.trim();
-      const isActive = op.status === "Aktif" ? 1 : 0;
+    if (body.action === "upsert_operator") {
+      const op = assertPlainObject(body.operator, "Data operator");
+      const code = requireSafeId(op.id, "ID operator");
+      const name = requireText(op.name, "Nama operator", 2, 120);
+      const email = assertValidOptionalEmail(op.email, "Email operator");
+      if (!email) {
+        throw new ValidationError("Email operator wajib diisi.");
+      }
+      const role = requireEnum(
+        op.role,
+        ALLOWED_OPERATOR_ROLES,
+        "Peran operator"
+      );
+      const status = requireEnum(
+        op.status,
+        ["Aktif", "Nonaktif"] as const,
+        "Status operator"
+      );
+      const isActive = status === "Aktif" ? 1 : 0;
+
       const existing = await queryRows<RowDataPacket>(
         "SELECT id FROM admins WHERE admin_code = ? LIMIT 1",
         [code]
@@ -177,13 +310,13 @@ export async function PATCH(request: Request) {
           `UPDATE admins
            SET full_name = ?, initials = ?, role = ?, email = ?, is_active = ?
            WHERE admin_code = ?`,
-          [name, makeInitials(name), op.role, email, isActive, code]
+          [name, makeInitials(name), role, email, isActive, code]
         );
       } else {
         await execSql(
           `INSERT INTO admins (admin_code, full_name, initials, role, email, password_hash, is_active)
            VALUES (?, ?, ?, ?, ?, ?, ?)`,
-          [code, name, makeInitials(name), op.role, email, hashSecret("admin123"), isActive]
+          [code, name, makeInitials(name), role, email, hashSecret("admin123"), isActive]
         );
       }
       await recordActivity(
@@ -193,27 +326,36 @@ export async function PATCH(request: Request) {
       );
     }
 
-    if (body.updates) {
-      for (const [key, val] of Object.entries(body.updates)) {
+    if (body.updates !== undefined) {
+      const updates = assertPlainObject(body.updates, "Pembaruan pengaturan");
+      const validatedEntries: Array<[string, unknown]> = [];
+      for (const [key, val] of Object.entries(updates)) {
         if (key === "operators" || val === undefined) continue;
+        validatedEntries.push([key, validateSettingsUpdateEntry(key, val)]);
+      }
+      for (const [key, safeVal] of validatedEntries) {
         await execSql(
           `INSERT INTO app_settings (setting_key, value_json, updated_by)
            VALUES (?, ?, ?)
            ON DUPLICATE KEY UPDATE value_json = VALUES(value_json), updated_by = VALUES(updated_by)`,
-          [key, JSON.stringify(val), admin.fullName]
+          [key, JSON.stringify(safeVal), admin.fullName]
         );
       }
     }
 
-    if (body.logTitle) {
-      await recordActivity(admin.fullName, body.logTitle, "Pengaturan");
+    const logTitle = sanitizeText(body.logTitle, 200);
+    if (logTitle) {
+      await recordActivity(admin.fullName, logTitle, "Pengaturan");
     }
 
     const state = await readFullSettingsState();
     return NextResponse.json({ ok: true, state });
   } catch (error) {
+    if (error instanceof ValidationError) {
+      return validationErrorResponse(error);
+    }
     return NextResponse.json(
-      { ok: false, error: error instanceof Error ? error.message : "Gagal menyimpan pengaturan." },
+      { ok: false, error: "Gagal menyimpan pengaturan ke database." },
       { status: 500 }
     );
   }

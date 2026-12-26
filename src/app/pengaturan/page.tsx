@@ -9,6 +9,7 @@ import React, {
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AdminShell } from "@/components/admin-shell";
+import { buildSafeCsv } from "@/lib/csv";
 import {
   DEFAULT_VOYAGE_STANDARDS,
   OperatorAccount,
@@ -202,13 +203,11 @@ function PengaturanContent() {
 
   function handleExportLogsCsv() {
     const headers = ["Waktu", "Aktivitas", "Keterangan"];
-    const lines = [
-      headers.join(","),
-      ...state.operatorLogs.map((l) =>
-        [`"${l.time}"`, `"${l.title}"`, `"${l.meta}"`].join(",")
-      ),
-    ];
-    downloadCsvFile("log-aktivitas-operator-oceanic-sails.csv", lines.join("\n"));
+    const csv = buildSafeCsv(
+      headers,
+      state.operatorLogs.map((l) => [l.time, l.title, l.meta])
+    );
+    downloadCsvFile("log-aktivitas-operator-oceanic-sails.csv", csv);
     showToast("Log aktivitas operator berhasil diekspor ke CSV.");
   }
 

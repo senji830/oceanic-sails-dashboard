@@ -1,3 +1,5 @@
+import { buildSafeCsv } from "@/lib/csv";
+
 export type CapitalTabKey =
   | "ringkasan"
   | "kapal"
@@ -342,14 +344,7 @@ export function downloadCapCsv(
   headers: string[],
   rows: (string | number)[][]
 ) {
-  const escape = (cell: string | number) => {
-    const s = String(cell);
-    return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
-  };
-  const csv = [
-    headers.map(escape).join(","),
-    ...rows.map((r) => r.map(escape).join(",")),
-  ].join("\n");
+  const csv = buildSafeCsv(headers, rows);
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

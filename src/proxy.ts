@@ -13,12 +13,46 @@ const PUBLIC_PATHS = new Set([
   "/api/auth/me",
 ]);
 
+const MUTATING_METHODS = new Set(["POST", "PATCH", "PUT", "DELETE"]);
+
 function isApiPath(pathname: string): boolean {
   return pathname === "/api" || pathname.startsWith("/api/");
 }
 
+function isSameOriginApiMutation(request: NextRequest): boolean {
+  const originHeader = request.headers.get("origin");
+  if (!originHeader) return true;
+  try {
+    const originHost = new URL(originHeader).host.toLowerCase();
+    const expectedHost = (
+      request.headers.get("x-forwarded-host") ??
+      request.headers.get("host") ??
+      request.nextUrl.host
+    )
+      .split(",")[0]
+      .trim()
+      .toLowerCase();
+    return Boolean(expectedHost) && originHost === expectedHost;
+  } catch {
+    return false;
+  }
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Proteksi CSRF: tolak permintaan mutasi API dari Origin lintas domain.
+  if (
+    isApiPath(pathname) &&
+    MUTATING_METHODS.has(request.method.toUpperCase()) &&
+    !isSameOriginApiMutation(request)
+  ) {
+    return NextResponse.json(
+      { ok: false, error: "Permintaan lintas origin ditolak." },
+      { status: 403 }
+    );
+  }
+
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value ?? "";
 
   let admin = null;

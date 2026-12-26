@@ -1,6 +1,6 @@
 # 06 - Autentikasi dan Keamanan
 
-Implementasi utama: `src/lib/auth.ts`, `src/app/api/auth/*`, `src/components/login-screen.tsx`, `src/components/admin-shell.tsx`.
+Implementasi utama: `src/lib/auth.ts`, `src/lib/security.ts`, `src/lib/csv.ts`, `src/proxy.ts`, `next.config.ts`, `src/app/api/*`, `src/components/login-screen.tsx`, `src/components/admin-shell.tsx`.
 
 ## Alur Login
 
@@ -80,23 +80,52 @@ Sejak 2026-12-18, akses tanpa login sudah diblokir di dua lapis:
    - Jika database gagal dihubungi saat validasi: request halaman dengan cookie tetap dilanjutkan (tidak menendang pengguna yang sudah login ke `/login` saat refresh), sedangkan request API dibalas `503` JSON `{ ok: false, error: "Database tidak dapat dihubungi. Sesi belum dapat diverifikasi." }` sampai database pulih. Guard di Route Handler tetap menjadi lapis validasi data.
 2. **Guard di Route Handler** (`src/lib/api-auth.ts`): handler terproteksi memanggil `getAuthenticatedAdmin()` dan mengembalikan `unauthorizedResponse()` (401) bila sesi tidak valid. Ini menjaga data tetap aman walau proxy dilewati.
 
+## Validasi Input & Proteksi Injeksi (Aktif)
+
+Sejak 2026-12-27, seluruh lapisan backend, ekspor data, dan header HTTP telah diperkeras dengan prinsip *zero-trust input*:
+
+1. **Validasi di Sisi Server (`src/lib/security.ts`)**:
+   - Seluruh Route Handler mutasi (`POST`, `PATCH`, `DELETE`) dan parameter dinamis (`[id]`, `[module]`) memvalidasi dan menyaring input langsung di server (tidak bergantung pada validasi browser):
+     - `readJsonObject(request, { maxBytes, allowMediaPayload })`: membatasi ukuran payload (`8 KB` untuk login, `16 KB` untuk dashboard, `64 KB` untuk akun, `256 KB` default, `7 MB` khusus unggah foto kapal/logo base64) dan mengembalikan `413` bila melebihi batas.
+     - `stripDangerousKeys`: menghapus kunci *prototype pollution* (`__proto__`, `constructor`, `prototype`), membatasi kedalaman JSON (`<= 12`) dan panjang array (`<= 500`), serta membersihkan karakter kontrol ASCII berbahaya.
+     - Validasi tipe, panjang, enum, angka terbatas, format email (`assertValidOptionalEmail`), format ID aman (`requireSafeId` dengan pola `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`), dan decode parameter aman (`safeDecodeParam`).
+     - Whitelist eksplisit untuk seluruh 16 kunci `app_settings` pada `PATCH /api/settings` (kunci asing ditolak `400`).
+     - Error `500`/`503` pada seluruh API (termasuk `/api/health`) menggunakan pesan generik Bahasa Indonesia agar tidak membocorkan detail host, query, atau skema MySQL internal.
+2. **Pencegahan SQL Injection & Injeksi Lainnya**:
+   - Seluruh query MySQL menggunakan *prepared statement* berparameter (`?`) via `db.execute` (`queryRows` & `execSql` di `src/lib/db.ts`).
+   - Tidak ada interpolasi template string (`${...}`) pada pernyataan SQL di seluruh proyek: pemetaan tabel pada `src/app/api/modules/[module]/route.ts` menggunakan konstanta query statis `COUNT_SQL_BY_TABLE` dan `DELETE_SQL_BY_MODULE`.
+   - Tidak ada penggunaan `eval()`, `new Function()`, atau `child_process` di `src/`.
+   - **Anti CSV Formula Injection (`src/lib/csv.ts`)**: seluruh ekspor CSV memakai `buildSafeCsv` / `sanitizeCsvCell` yang mengawali sel berawalan `=`, `+`, `-`, `@`, `\t`, atau `\r` dengan tanda petik tunggal (`'`) serta melakukan escape tanda kutip sesuai RFC 4180.
+3. **Pencegahan XSS, SSRF, dan CSRF**:
+   - **XSS & DOM Sink Aman**: seluruh tampilan React memakai output escaping bawaan; nol penggunaan `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `document.write`, maupun `insertAdjacentHTML`.
+   - **Validasi URL Gambar (`assertSafeImageUrl`)**: `photoUrl` kapal (`POST /api/modules/vessels`) dan `appIdentity.logoPreviewUrl` (`PATCH /api/settings`) hanya mengizinkan path lokal `/ui/...` (tanpa `..`) atau data URI raster `data:image/(png|jpeg|jpg|webp);base64,...`, sehingga menolak skema `javascript:` dan payload `data:image/svg+xml`.
+   - **Anti-SSRF (`assertSafeExternalUrl`)**: aplikasi tidak melakukan outbound HTTP fetch dari input pengguna, dan setiap URL endpoint eksternal yang disimpan di pengaturan (`weather.endpointUrl` wajib `https:`, `satellite.endpointUrl` wajib `https:`/`wss:`) divalidasi untuk menolak kredensial tertanam, `localhost`, `127.0.0.0/8`, RFC1918 (`10.x`, `172.16-31.x`, `192.168.x`), link-local / cloud metadata (`169.254.169.254`), IPv6 privat/link-local (`fc00::/7`, `fe80::/10`, `::ffff:`), serta domain `.local` / `.internal`.
+   - **Anti-CSRF Origin Guard (`src/proxy.ts`)**: setiap permintaan mutasi (`POST`, `PATCH`, `PUT`, `DELETE`) ke `/api/*` dengan header `Origin` lintas domain ditolak dengan status `403`.
+4. **Content Security Policy (CSP) & HTTP Security Headers (`next.config.ts`)**:
+   - `poweredByHeader: false` (menyembunyikan header `X-Powered-By`).
+   - `Content-Security-Policy`: `default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; upgrade-insecure-requests` (di pengembangan, `'unsafe-eval'` dan `ws: wss:` diizinkan khusus HMR).
+   - Header tambahan untuk seluruh rute: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`, `X-DNS-Prefetch-Control: off`, `Cross-Origin-Opener-Policy: same-origin`, dan `Strict-Transport-Security` (produksi).
+   - Header khusus `/api/*`: `Cache-Control: no-store, no-cache, must-revalidate, private`.
+
 ## Catatan Keamanan (Kondisi Saat Ini)
 
 | Area | Kondisi sekarang | Risiko / rekomendasi |
 | --- | --- | --- |
 | Proteksi rute halaman | Aktif via `src/proxy.ts`; halaman admin redirect ke `/login` bila belum login; pengguna login diarahkan dari `/login` ke `/dashboard` | Pertahankan daftar `PUBLIC_PATHS` saat menambah rute publik |
 | Otorisasi API | `/api/accounts*`, `/api/dashboard`, `/api/settings`, dan `/api/modules/[module]` memerlukan sesi valid (guard proxy + `getAuthenticatedAdmin()`) | Endpoint publik sengaja: `/api/health`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me` |
-| Peran (RBAC) | `role` admin disimpan tetapi belum dipakai untuk otorisasi | Terapkan pembatasan `Super Admin` vs `Admin Pelabuhan` bila dibutuhkan |
-| Rate limiting login | Tidak ada | Pertimbangkan pembatasan percobaan login |
-| Kata sandi awal kru | `initial_password_plain` disimpan plaintext di `crew_accounts` agar bisa ditampilkan admin | Sadari implikasinya; pertimbangkan enkripsi/kolom terpisah atau hanya tampilkan sekali |
-| `secure` cookie | Hanya aktif saat `NODE_ENV=production` | Pastikan HTTPS di produksi |
-| Sesi kedaluwarsa | Query sudah memfilter `expires_at > NOW()`; tidak ada pembersihan baris kedaluwarsa | Tambahkan job/cleanup berkala |
-| Validasi input | Validasi manual terbatas di handler (mis. wajib nama & kontak) | Tambahkan validasi skema yang lebih ketat untuk semua field |
-| Transaksi | Operasi multi-tabel tidak memakai transaksi | Gunakan transaksi mysql2 untuk konsistensi data akun |
-| SQL injection | Query memakai placeholder `?` (`db.execute`) | Pertahankan pola ini; jangan interpolasi string ke SQL |
-| XSS | React melakukan escaping bawaan | Hindari `dangerouslySetInnerHTML`; belum ada penggunaannya |
+| Validasi input sisi server | Aktif di seluruh Route Handler melalui `src/lib/security.ts` (batas ukuran payload, anti-prototype-pollution, whitelist enum/key, validasi ID & email) | Pertahankan penggunaan helper `src/lib/security.ts` di setiap endpoint baru |
+| SQL injection | 100% query memakai prepared statement `?` (`db.execute`) dan peta query statis (0 interpolasi string SQL) | Pertahankan pola ini; jangan pernah interpolasi input ke SQL |
+| XSS & CSP | Output escaping React + 0 dangerous DOM sink + validasi URL gambar (`assertSafeImageUrl`) + CSP & HTTP security headers di `next.config.ts` | Evaluasi migrasi `script-src` berbasis nonce bila kebutuhan keamanan semakin tinggi |
+| SSRF | Tidak ada outbound fetch dari input user; URL endpoint pengaturan (`weather`, `satellite`) divalidasi anti-SSRF (`assertSafeExternalUrl`) | Bila nanti menambah server-side fetch ke BMKG/Satelit, wajib validasi ulang DNS/IP tujuan sebelum koneksi keluar |
+| CSRF | Cookie `SameSite=Lax` + pemeriksaan header `Origin` same-origin untuk seluruh mutasi `/api/*` di `src/proxy.ts` (`403`) | Pastikan seluruh form/fetch mutasi tetap dikirim dari origin yang sama |
+| CSV Formula Injection | Seluruh 10 titik ekspor CSV memakai `buildSafeCsv` (`src/lib/csv.ts`) | Wajib pakai `buildSafeCsv` untuk setiap fitur ekspor CSV baru |
+| Peran (RBAC) | `role` admin disimpan tetapi belum dipakai untuk otorisasi granular di API | Terapkan pembatasan `Super Admin` vs `Operator` di API bila dibutuhkan |
+| Rate limiting login | Belum ada rate limiter terdistribusi | Pertimbangkan pembatasan percobaan login (mis. Upstash/Vercel WAF) |
+| Kata sandi awal kru | `initial_password_plain` disimpan plaintext di `crew_accounts` agar bisa ditampilkan admin | Pertimbangkan enkripsi atau tampilkan hanya satu kali saat pembuatan akun |
+| `secure` cookie | Aktif saat `NODE_ENV=production` + HSTS aktif di produksi | Pastikan akses produksi selalu melalui HTTPS |
+| Sesi kedaluwarsa | Query sudah memfilter `expires_at > NOW()`; belum ada cron cleanup baris lama | Tambahkan cleanup berkala pada `admin_sessions` |
+| Transaksi | Operasi multi-tabel belum memakai transaksi SQL | Gunakan transaksi mysql2 untuk konsistensi data akun |
 | Email | Pengiriman email hanya mencatat status, tanpa SMTP | Jangan menganggap data kredensial benar-benar terkirim |
-| File upload | Tidak ada penyimpanan file nyata | Validasi dan sanitasi wajib bila nanti diimplementasikan |
 
 ## Menambah Guard pada Endpoint Baru
 

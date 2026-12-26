@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AdminShell } from "@/components/admin-shell";
+import { buildSafeCsv } from "@/lib/csv";
 
 interface AccountRow {
   initials: string;
@@ -448,22 +449,20 @@ export default function ManajemenAkunPage() {
 
   function handleExportCsv() {
     const headers = ["ID", "Nama", "Peran", "Kapal", "Kontak", "Kata Sandi", "Login Terakhir", "Status"];
-    const lines = [
-      headers.join(","),
-      ...filtered.map((a) =>
-        [
-          a.id,
-          `"${a.name}"`,
-          a.role,
-          `"${a.ship}"`,
-          a.contact,
-          a.passwordChanged ? "Sudah diganti" : "Belum diganti",
-          `"${a.lastLogin}"`,
-          a.status,
-        ].join(",")
-      ),
-    ];
-    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const csv = buildSafeCsv(
+      headers,
+      filtered.map((a) => [
+        a.id,
+        a.name,
+        a.role,
+        a.ship,
+        a.contact,
+        a.passwordChanged ? "Sudah diganti" : "Belum diganti",
+        a.lastLogin,
+        a.status,
+      ])
+    );
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;

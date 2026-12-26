@@ -37,9 +37,19 @@
 
 ```ts
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
   allowedDevOrigins: ["*.trycloudflare.com"],
+  async headers() {
+    return [
+      { source: "/(.*)", headers: securityHeaders }, // CSP, X-Frame-Options, nosniff, HSTS, dll.
+      {
+        source: "/api/(.*)",
+        headers: [{ key: "Cache-Control", value: "no-store, no-cache, must-revalidate, private" }],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {
@@ -53,6 +63,7 @@ const nextConfig: NextConfig = {
 
 Implikasi utama:
 
+- `poweredByHeader: false` dan `headers()`: menonaktifkan header `X-Powered-By`, memasang **Content Security Policy (CSP)**, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Strict-Transport-Security` (produksi), serta `Cache-Control: no-store` untuk `/api/*` (detail di [06-autentikasi-dan-keamanan.md](./06-autentikasi-dan-keamanan.md)).
 - `cacheComponents: true` (Next.js 16): Route Handler `GET` yang membaca database wajib memanggil `await connection()` dari `next/server`. Route dinamis yang memakai `useParams()` di komponen klien dibungkus `<Suspense>`.
 - `partialPrefetching: true`: prefetch parsial untuk navigasi.
 - `allowedDevOrigins: ["*.trycloudflare.com"]`: mengizinkan aset dev dan WebSocket HMR (`/_next/hmr`) diakses lewat hostname Cloudflare Quick Tunnel. Tanpa ini dev server membalas `Unauthorized` pada upgrade WebSocket sehingga HMR gagal di balik tunnel. Wildcard `*` cocok untuk tepat satu label hostname (contoh `xxx-yyy.trycloudflare.com`).

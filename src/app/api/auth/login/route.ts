@@ -6,6 +6,12 @@ import {
   verifySecret,
 } from "@/lib/auth";
 import { execSql, queryRows, recordActivity } from "@/lib/db";
+import {
+  readJsonObject,
+  requireText,
+  ValidationError,
+  validationErrorResponse,
+} from "@/lib/security";
 
 interface AdminRow extends RowDataPacket {
   id: number;
@@ -23,17 +29,13 @@ interface AdminRow extends RowDataPacket {
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as {
-      adminId?: string;
-      password?: string;
-      rememberMe?: boolean;
-    };
+    const body = await readJsonObject(request, { maxBytes: 8 * 1024 });
 
-    const adminId = (body.adminId ?? "").trim();
-    const password = body.password ?? "";
-    const rememberMe = Boolean(body.rememberMe);
+    const adminId = requireText(body.adminId, "ID Admin", 1, 64);
+    const password = typeof body.password === "string" ? body.password : "";
+    const rememberMe = body.rememberMe === true;
 
-    if (!adminId || !password) {
+    if (!password || password.length > 128) {
       return NextResponse.json(
         { error: "ID Admin dan Kata Sandi wajib diisi." },
         { status: 400 }
@@ -119,6 +121,9 @@ export async function POST(request: Request) {
 
     return response;
   } catch (error) {
+    if (error instanceof ValidationError) {
+      return validationErrorResponse(error);
+    }
     const code =
       error && typeof error === "object" && "code" in error
         ? String((error as { code?: string }).code)
