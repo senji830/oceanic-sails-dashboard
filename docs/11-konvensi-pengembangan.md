@@ -18,8 +18,10 @@ Aturan ini merangkum konvensi proyek dan pola kode aktual. Ikuti saat menambah a
 
 ## Database dan API
 
-1. Gunakan `queryRows<T>` dan `execSql` dari `@/lib/db` dengan placeholder `?`; jangan menyusun SQL dengan interpolasi string.
-2. Tipe baris database dibuat sebagai `interface XxxRow extends RowDataPacket`.
+1. Gunakan `queryRows<T>` dan `execSql` dari `@/lib/db` dengan placeholder `?`; jangan pernah menyusun SQL dengan interpolasi string (`${...}`).
+2. Validasi seluruh body/parameter di Route Handler menggunakan helper `@/lib/security` (`readJsonObject`, `requireText`, `requireSafeId`, `requireEnum`, `assertSafeImageUrl`, `assertSafeExternalUrl`) dan kembalikan error `500`/`503` generik tanpa membocorkan detail MySQL internal.
+3. Untuk semua fitur ekspor CSV di klien, gunakan `buildSafeCsv` / `sanitizeCsvCell` dari `@/lib/csv` untuk mencegah CSV formula injection.
+4. Tipe baris database dibuat sebagai `interface XxxRow extends RowDataPacket`.
 3. Konversi `TINYINT(1)` ke boolean di response API.
 4. Catat aksi tulis penting dengan `recordActivity(actor, activity, category)` (non-fatal, error diabaikan).
 5. Untuk aksi akun, tambahkan juga entri ke `account_activity_logs` dengan `account_code` terkait.

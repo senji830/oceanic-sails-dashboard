@@ -11,7 +11,7 @@ Kumpulan dokumentasi teknis modular untuk proyek **Oceanic Sails Admin Web Dashb
 | 03 | [Arsitektur Aplikasi](./03-arsitektur-aplikasi.md) | Lapisan aplikasi, alur request, model rendering, sumber data per fitur |
 | 04 | [Struktur Proyek](./04-struktur-proyek.md) | Pohon direktori dan tanggung jawab setiap berkas/komponen |
 | 05 | [Skema Database](./05-skema-database.md) | ERD, detail 23 tabel MySQL, indeks, relasi, seed, dan skrip inisialisasi |
-| 06 | [Autentikasi dan Keamanan](./06-autentikasi-dan-keamanan.md) | Alur login, hash scrypt, sesi database, cookie, catatan keamanan |
+| 06 | [Autentikasi dan Keamanan](./06-autentikasi-dan-keamanan.md) | Alur login, hash scrypt, sesi database, validasi input server, anti-injeksi/XSS/SSRF/CSRF, dan CSP |
 | 07 | [Referensi API](./07-referensi-api.md) | Seluruh Route Handler, request, response, dan kode error |
 | 08 | [Halaman dan Alur Fitur](./08-halaman-dan-alur-fitur.md) | Daftar rute, fitur, sumber data, dan peta navigasi antar halaman |
 | 09 | [Komponen dan Modul Data](./09-komponen-dan-data.md) | Komponen bersama, form, kanvas SVG, dan modul data statis |

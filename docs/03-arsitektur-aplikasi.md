@@ -29,8 +29,8 @@ Next.js 16 App Router
 | Komponen fitur | `src/components/*.tsx` | Form bersama (`account-form`, `vessel-form`), kanvas peta/radar (`live-maps-canvas`, `sos-dispatch-map`, `schedule-route-map`), aset merek |
 | Dataset UI | `src/components/*-data.ts` | Konstanta data statis + tipe + helper format |
 | Route Handler | `src/app/api/**/route.ts` | Endpoint REST JSON untuk auth, akun, dashboard, settings, modules, health |
-| Library server | `src/lib/db.ts`, `src/lib/auth.ts`, `src/lib/session-store.ts`, `src/lib/api-auth.ts` | Pool MySQL, helper query, hash scrypt, manajemen sesi, guard API |
-| Helper klien | `src/lib/module-client.ts` | Helper browser `fetchModule`, `postModule`, `deleteModuleItem` untuk `/api/modules/[module]` |
+| Library server | `src/lib/db.ts`, `src/lib/auth.ts`, `src/lib/session-store.ts`, `src/lib/api-auth.ts`, `src/lib/security.ts` | Pool MySQL, helper query, hash scrypt, manajemen sesi, guard API, validasi input server & anti-XSS/SSRF |
+| Helper klien | `src/lib/module-client.ts`, `src/lib/csv.ts` | Helper browser `/api/modules/[module]` dan pembangun CSV aman (anti formula injection) |
 | Tipe bersama | `src/lib/account-types.ts` | Tipe akun, dokumen default, job title, generator sandi, kelengkapan data |
 | Database | `database/*.sql`, `scripts/init-db.mjs` | Skema, seed, dan skrip inisialisasi |
 
@@ -153,4 +153,5 @@ Komponen khusus:
 
 - Hash kata sandi: `scryptSync(plain, salt, 64)` disimpan sebagai `salt:hex`; verifikasi dengan `timingSafeEqual`.
 - Sesi disimpan di database dengan token acak 32 byte dan waktu kedaluwarsa; cookie `httpOnly`, `sameSite: lax`, `secure` hanya saat `NODE_ENV=production`.
-- **Guard sesi aktif**: `src/proxy.ts` mengarahkan rute halaman non-publik ke `/login` dan menolak API non-publik dengan `401` bila cookie `os_session` tidak valid; guard lapis kedua ada di handler (`getAuthenticatedAdmin()` / `unauthorizedResponse()`). Detail dan rekomendasi lanjutan ada di dokumen 06.
+- **Guard sesi & CSRF aktif**: `src/proxy.ts` menolak mutasi API lintas `Origin` (`403`), mengarahkan rute halaman non-publik ke `/login`, dan menolak API non-publik dengan `401` bila cookie `os_session` tidak valid; guard lapis kedua ada di handler (`getAuthenticatedAdmin()` / `unauthorizedResponse()`).
+- **Validasi server, anti-injeksi, & CSP**: seluruh Route Handler memvalidasi input melalui `src/lib/security.ts` (batas ukuran payload, anti-prototype-pollution, whitelist enum/kunci, validasi URL gambar anti-XSS, validasi URL eksternal anti-SSRF), 100% SQL memakai prepared statement `?` tanpa interpolasi string, seluruh ekspor CSV memakai `src/lib/csv.ts`, dan `next.config.ts` menerapkan **Content Security Policy (CSP)** beserta HTTP security headers. Detail lengkap ada di [06-autentikasi-dan-keamanan.md](./06-autentikasi-dan-keamanan.md).
