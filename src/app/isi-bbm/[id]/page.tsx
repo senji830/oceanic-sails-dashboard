@@ -1111,27 +1111,109 @@ function IsiBbmDetailInner({ record }: { record: FuelRecord }) {
               </div>
 
               <div className="mt-3.5 flex flex-wrap items-center gap-2.5 print:hidden">
-                <button
-                  type="button"
-                  onClick={handleMainAction}
-                  className={`h-[38px] px-4 rounded-[10px] text-[12.5px] font-semibold transition-colors ${theme.mainActionClass}`}
-                >
-                  {theme.mainActionLabel}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClarify}
-                  className="h-[38px] px-4 rounded-[10px] bg-[#FEF9C3] border border-[#FDE047] text-[#854D0E] hover:bg-[#FEF08A] text-[12.5px] font-semibold transition-colors"
-                >
-                  Klarifikasi Ulang
-                </button>
-                <button
-                  type="button"
-                  onClick={handleReject}
-                  className="h-[38px] px-4 rounded-[10px] bg-[#FFE4E6] border border-[#FECDD3] text-[#BE123C] hover:bg-[#FECDD3] text-[12.5px] font-semibold transition-colors"
-                >
-                  Tolak
-                </button>
+                {kind === "pending" && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleApprove}
+                      className={`h-[38px] px-4 rounded-[10px] text-[12.5px] font-semibold transition-colors cursor-pointer ${theme.mainActionClass}`}
+                    >
+                      {theme.mainActionLabel}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClarify}
+                      className="h-[38px] px-4 rounded-[10px] bg-[#FEF9C3] border border-[#FDE047] text-[#854D0E] hover:bg-[#FEF08A] text-[12.5px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Klarifikasi Ulang
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleReject}
+                      className="h-[38px] px-4 rounded-[10px] bg-[#FFE4E6] border border-[#FECDD3] text-[#BE123C] hover:bg-[#FECDD3] text-[12.5px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Tolak
+                    </button>
+                  </>
+                )}
+
+                {kind === "rejected" && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleMainAction}
+                      className={`h-[38px] px-4 rounded-[10px] text-[12.5px] font-semibold transition-colors cursor-pointer ${theme.mainActionClass}`}
+                    >
+                      {theme.mainActionLabel}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleHeaderPrimary}
+                      className="h-[38px] px-4 rounded-[10px] bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] hover:bg-[#DBEAFE] text-[12.5px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Buka Revisi (Menunggu Verifikasi)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClarify}
+                      className="h-[38px] px-4 rounded-[10px] bg-[#FEF9C3] border border-[#FDE047] text-[#854D0E] hover:bg-[#FEF08A] text-[12.5px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Klarifikasi Ulang
+                    </button>
+                  </>
+                )}
+
+                {kind === "clarify" && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleApprove}
+                      className="h-[38px] px-4 rounded-[10px] bg-[#1668E3] hover:bg-[#1356BF] text-white text-[12.5px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Setujui &amp; Ajukan Reimburse
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleMainAction}
+                      className={`h-[38px] px-4 rounded-[10px] text-[12.5px] font-semibold transition-colors cursor-pointer ${theme.mainActionClass}`}
+                    >
+                      {theme.mainActionLabel}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleReject}
+                      className="h-[38px] px-4 rounded-[10px] bg-[#FFE4E6] border border-[#FECDD3] text-[#BE123C] hover:bg-[#FECDD3] text-[12.5px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Tolak
+                    </button>
+                  </>
+                )}
+
+                {kind === "approved" && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleMainAction}
+                      className={`h-[38px] px-4 rounded-[10px] text-[12.5px] font-semibold transition-colors cursor-pointer ${theme.mainActionClass}`}
+                    >
+                      {theme.mainActionLabel}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleHeaderPrimary}
+                      className="h-[38px] px-4 rounded-[10px] bg-white border border-[#DCE5F2] text-[#0F172A] hover:bg-[#F8FAFC] text-[12.5px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Unduh Slip Persetujuan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClarify}
+                      className="h-[38px] px-4 rounded-[10px] bg-[#FEF9C3] border border-[#FDE047] text-[#854D0E] hover:bg-[#FEF08A] text-[12.5px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Tinjau Klarifikasi
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>

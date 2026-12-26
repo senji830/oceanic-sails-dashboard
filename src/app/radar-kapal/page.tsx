@@ -1165,7 +1165,7 @@ export default function RadarKapalPage() {
                     {events.length} kejadian
                   </span>
                   <Link
-                    href="/dashboard#aktivitas"
+                    href="/sos-insiden"
                     className="text-[11.5px] font-semibold text-[#1668E3] hover:underline"
                   >
                     Lihat Semua

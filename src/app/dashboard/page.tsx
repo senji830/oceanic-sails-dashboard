@@ -1328,24 +1328,29 @@ export default function DashboardPage() {
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void updateDashboardItem(
-                                "permit",
-                                row.id,
-                                row.status === "Menunggu" ? "Disetujui" : "Menunggu",
-                                row.kapal
-                              )
-                            }
-                            className={`h-[28px] px-3.5 rounded-[7px] text-[11px] font-semibold transition-colors ${
-                              row.status === "Menunggu"
-                                ? "bg-[#1668E3] hover:bg-[#1254B8] text-white"
-                                : "border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#334155]"
-                            }`}
-                          >
-                            {row.status === "Menunggu" ? "Tinjau" : "Disetujui"}
-                          </button>
+                          {row.status === "Menunggu" ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void updateDashboardItem(
+                                  "permit",
+                                  row.id,
+                                  "Disetujui",
+                                  row.kapal
+                                )
+                              }
+                              className="h-[28px] px-3.5 rounded-[7px] bg-[#1668E3] hover:bg-[#1254B8] text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                            >
+                              Setujui
+                            </button>
+                          ) : (
+                            <Link
+                              href="/izin-berlayar"
+                              className="inline-flex items-center justify-center h-[28px] px-3.5 rounded-[7px] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#334155] text-[11px] font-semibold transition-colors"
+                            >
+                              Detail
+                            </Link>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -1414,20 +1419,29 @@ export default function DashboardPage() {
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void updateDashboardItem(
-                                "catch",
-                                row.id,
-                                row.status === "Perlu koreksi" ? "Terverifikasi" : "Tercatat",
-                                row.kapal
-                              )
-                            }
-                            className="h-[28px] px-3.5 rounded-[7px] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#334155] text-[11px] font-semibold transition-colors"
-                          >
-                            Lihat
-                          </button>
+                          {row.status === "Perlu koreksi" ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void updateDashboardItem(
+                                  "catch",
+                                  row.id,
+                                  "Terverifikasi",
+                                  row.kapal
+                                )
+                              }
+                              className="h-[28px] px-3.5 rounded-[7px] bg-[#1668E3] hover:bg-[#1254B8] text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                            >
+                              Verifikasi
+                            </button>
+                          ) : (
+                            <Link
+                              href="/laporan-tangkapan"
+                              className="inline-flex items-center justify-center h-[28px] px-3.5 rounded-[7px] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#334155] text-[11px] font-semibold transition-colors"
+                            >
+                              Lihat
+                            </Link>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -1527,12 +1541,12 @@ export default function DashboardPage() {
                               Verifikasi
                             </button>
                           ) : (
-                            <button
-                              type="button"
-                              className="h-[28px] px-3.5 rounded-[7px] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#334155] text-[11px] font-semibold transition-colors"
+                            <Link
+                              href="/isi-bbm?tab=disetujui"
+                              className="inline-flex items-center justify-center h-[28px] px-3.5 rounded-[7px] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#334155] text-[11px] font-semibold transition-colors"
                             >
                               Detail
-                            </button>
+                            </Link>
                           )}
                         </td>
                       </tr>
@@ -1557,12 +1571,12 @@ export default function DashboardPage() {
                 <h3 className="text-[14.5px] font-bold text-[#0F172A]">
                   Statistik Tangkapan
                 </h3>
-                <button
-                  type="button"
+                <Link
+                  href="/laporan-keuangan?tab=tangkapan"
                   className="text-[11.5px] font-semibold text-[#1668E3] hover:underline"
                 >
                   Detail Statistik
-                </button>
+                </Link>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">

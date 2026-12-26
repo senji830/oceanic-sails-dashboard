@@ -803,20 +803,10 @@ function IsiBbmContent() {
                             />
                           </td>
                           <td className="py-3 px-3 text-right">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedId(row.id);
-                                if (row.status === "Ditolak") {
-                                  setSelectedRejectedId(row.id);
-                                  setTab("klarifikasi");
-                                } else if (row.status === "Antre cair" || row.status === "Siap diambil") {
-                                  setSelectedApprovedId(row.id);
-                                  setTab("disetujui");
-                                }
-                              }}
-                              className={`h-[30px] px-3.5 rounded-[8px] text-[11.5px] font-semibold transition-colors ${
+                            <Link
+                              href={`/isi-bbm/${encodeURIComponent(row.id)}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className={`inline-flex items-center justify-center h-[30px] px-3.5 rounded-[8px] text-[11.5px] font-semibold transition-colors ${
                                 row.status === "Menunggu verifikasi"
                                   ? "bg-[#1668E3] text-white hover:bg-[#1356BF]"
                                   : "bg-white border border-[#DCE5F2] text-[#0F172A] hover:bg-[#F8FAFC]"
@@ -826,7 +816,7 @@ function IsiBbmContent() {
                               row.status === "Perlu klarifikasi"
                                 ? "Tinjau"
                                 : "Lihat"}
-                            </button>
+                            </Link>
                           </td>
                         </tr>
                       );
@@ -1668,20 +1658,17 @@ function IsiBbmContent() {
                             />
                           </td>
                           <td className="py-3 px-3 text-right">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedApprovedId(row.id);
-                              }}
-                              className={`h-[30px] px-3.5 rounded-[8px] text-[11.5px] font-semibold ${
+                            <Link
+                              href={`/isi-bbm/${encodeURIComponent(row.id)}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className={`inline-flex items-center justify-center h-[30px] px-3.5 rounded-[8px] text-[11.5px] font-semibold transition-colors ${
                                 isSel
-                                  ? "bg-[#1668E3] text-white"
+                                  ? "bg-[#1668E3] text-white hover:bg-[#1356BF]"
                                   : "bg-white border border-[#DCE5F2] text-[#0F172A] hover:bg-[#F8FAFC]"
                               }`}
                             >
                               {isPaid ? "Bukti" : "Lacak"}
-                            </button>
+                            </Link>
                           </td>
                         </tr>
                       );
@@ -2018,20 +2005,17 @@ function IsiBbmContent() {
                               <FuelStatusBadge status={row.status} />
                             </td>
                             <td className="py-3 px-3 text-right">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedRejectedId(row.id);
-                                }}
-                                className={`h-[30px] px-3.5 rounded-[8px] text-[11.5px] font-semibold ${
+                              <Link
+                                href={`/isi-bbm/${encodeURIComponent(row.id)}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className={`inline-flex items-center justify-center h-[30px] px-3.5 rounded-[8px] text-[11.5px] font-semibold transition-colors ${
                                   isSel
-                                    ? "bg-[#1668E3] text-white"
+                                    ? "bg-[#1668E3] text-white hover:bg-[#1356BF]"
                                     : "bg-white border border-[#DCE5F2] text-[#0F172A] hover:bg-[#F8FAFC]"
                                 }`}
                               >
                                 {row.status === "Ditolak" ? "Lihat Bukti" : "Tinjau"}
-                              </button>
+                              </Link>
                             </td>
                           </tr>
                         );
@@ -2507,33 +2491,33 @@ function IsiBbmContent() {
                           </span>
                         </td>
                         <td className="py-3 px-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (row.actionLabel === "Cairkan" && row.targetRecordId) {
+                          {row.actionLabel === "Cairkan" && row.targetRecordId ? (
+                            <button
+                              type="button"
+                              onClick={() => {
                                 const rec = records.find((r) => r.id === row.targetRecordId);
                                 if (rec) handleMarkDisbursed(rec);
-                                return;
-                              }
-                              if (row.targetRecordId) {
-                                if (row.targetTab === "disetujui") {
-                                  setSelectedApprovedId(row.targetRecordId);
-                                } else if (row.targetTab === "klarifikasi") {
-                                  setSelectedRejectedId(row.targetRecordId);
-                                } else {
-                                  setSelectedId(row.targetRecordId);
-                                }
-                              }
-                              setTab(row.targetTab);
-                            }}
-                            className={`h-[30px] px-3.5 rounded-[8px] text-[11.5px] font-semibold ${
-                              row.actionLabel === "Cairkan"
-                                ? "bg-[#1668E3] text-white hover:bg-[#1356BF]"
-                                : "bg-white border border-[#DCE5F2] text-[#0F172A] hover:bg-[#F8FAFC]"
-                            }`}
-                          >
-                            {row.actionLabel}
-                          </button>
+                              }}
+                              className="h-[30px] px-3.5 rounded-[8px] bg-[#1668E3] text-white hover:bg-[#1356BF] text-[11.5px] font-semibold transition-colors cursor-pointer"
+                            >
+                              {row.actionLabel}
+                            </button>
+                          ) : row.targetRecordId ? (
+                            <Link
+                              href={`/isi-bbm/${encodeURIComponent(row.targetRecordId)}`}
+                              className="inline-flex items-center justify-center h-[30px] px-3.5 rounded-[8px] bg-white border border-[#DCE5F2] text-[#0F172A] hover:bg-[#EFF6FF] hover:border-[#BFDBFE] hover:text-[#1668E3] text-[11.5px] font-semibold transition-colors"
+                            >
+                              {row.actionLabel}
+                            </Link>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setTab(row.targetTab)}
+                              className="h-[30px] px-3.5 rounded-[8px] bg-white border border-[#DCE5F2] text-[#0F172A] hover:bg-[#F8FAFC] text-[11.5px] font-semibold transition-colors cursor-pointer"
+                            >
+                              {row.actionLabel}
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -2640,6 +2624,12 @@ function IsiBbmContent() {
                               >
                                 {isCash ? "Cetak Kuitansi" : "Unduh Slip"}
                               </button>
+                              <Link
+                                href={`/isi-bbm/${encodeURIComponent(item.id)}`}
+                                className="h-[34px] px-3.5 rounded-[9px] bg-[#F8FAFC] border border-[#DCE5F2] text-[#1668E3] hover:bg-[#EFF6FF] text-[12px] font-semibold inline-flex items-center transition-colors"
+                              >
+                                Detail &rarr;
+                              </Link>
                             </div>
                             <span className="text-[11px] text-[#64748B]">
                               {item.batchCode
