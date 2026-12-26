@@ -1,3 +1,5 @@
+import { fetchModule, postModule } from "@/lib/module-client";
+
 export type PermitStatus = "Menunggu" | "Disetujui" | "Ditolak";
 
 export interface PermitRequirement {
@@ -39,6 +41,11 @@ export interface PermitRecord {
   summaryNote: string;
   qrCode: string;
   approvedAtText: string;
+  approvedNote?: string;
+  rejectedReason?: string;
+  rejectedNote?: string;
+  rejectedAtText?: string;
+  rejectedBy?: string;
   requirements: PermitRequirement[];
   crew: PermitCrewMember[];
 }
@@ -314,7 +321,161 @@ export const INITIAL_PERMITS: PermitRecord[] = [
     summaryNote: "Dokumen kelayakan dan ceklis belum lengkap",
     qrCode: "OS-039-0X00",
     approvedAtText: "02 Des 2026 · 04.52",
+    rejectedReason: "Dokumen kru kedaluwarsa",
+    rejectedNote:
+      "Dokumen BPJS Ketenagakerjaan Kru (Rahmat Hidayat) kedaluwarsa dan ceklis alat keselamatan belum lengkap. Mohon lengkapi dokumen lalu ajukan ulang sebelum keberangkatan.",
+    rejectedAtText: "02 Des 2026 · 04.52",
+    rejectedBy: "Admin Sari",
     requirements: DEFAULT_REQUIREMENTS,
     crew: DEFAULT_CREW,
   },
 ];
+
+// Client store backed by MySQL (/api/modules/permits)
+let clientPermitsSnapshot: PermitRecord[] = INITIAL_PERMITS;
+const permitListeners = new Set<() => void>();
+let permitsHydrated = false;
+let permitsHydrating = false;
+
+function emitPermits() {
+  permitListeners.forEach((listener) => listener());
+}
+
+function hydratePermitsFromServer() {
+  if (permitsHydrated || permitsHydrating || typeof window === "undefined") {
+    return;
+  }
+  permitsHydrating = true;
+  fetchModule<{ ok?: boolean; items?: PermitRecord[] }>("permits")
+    .then((data) => {
+      permitsHydrated = true;
+      if (data?.ok && Array.isArray(data.items) && data.items.length > 0) {
+        clientPermitsSnapshot = data.items;
+        emitPermits();
+      }
+    })
+    .finally(() => {
+      permitsHydrating = false;
+    });
+}
+
+export function subscribePermits(listener: () => void): () => void {
+  permitListeners.add(listener);
+  hydratePermitsFromServer();
+  return () => {
+    permitListeners.delete(listener);
+  };
+}
+
+export function getPermitsSnapshot(): PermitRecord[] {
+  return clientPermitsSnapshot;
+}
+
+export function getPermitsServerSnapshot(): PermitRecord[] {
+  return INITIAL_PERMITS;
+}
+
+export function findPermitById(
+  id: string,
+  permits: PermitRecord[] = clientPermitsSnapshot
+): PermitRecord {
+  const normalized = decodeURIComponent(id).toUpperCase();
+  return (
+    permits.find((p) => p.id.toUpperCase() === normalized) ??
+    permits[0] ??
+    INITIAL_PERMITS[0]
+  );
+}
+
+function formatNowShort(): { label: string; timeOnly: string } {
+  const now = new Date();
+  const months = [
+    "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+    "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+  ];
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const dd = String(now.getDate()).padStart(2, "0");
+  const timeOnly = `${hh}.${mm}`;
+  return {
+    label: `${dd} ${months[now.getMonth()]} ${now.getFullYear()} · ${timeOnly}`,
+    timeOnly,
+  };
+}
+
+export function approvePermitRecord(id: string, note?: string): void {
+  const normalized = decodeURIComponent(id).toUpperCase();
+  const ts = formatNowShort();
+  let updated: PermitRecord | undefined;
+  clientPermitsSnapshot = clientPermitsSnapshot.map((p) => {
+    if (p.id.toUpperCase() !== normalized) return p;
+    updated = {
+      ...p,
+      status: "Disetujui",
+      decisionLabel: `Admin Sari · ${ts.timeOnly}`,
+      countdownNote: `Disetujui ${ts.timeOnly}`,
+      approvedAtText: ts.label,
+      approvedNote: note?.trim() || p.approvedNote,
+      summaryNote: "Disetujui admin · QR Laik Laut terbit",
+      rejectedReason: undefined,
+      rejectedNote: undefined,
+    };
+    return updated;
+  });
+  emitPermits();
+  if (updated && typeof window !== "undefined") {
+    postModule("permits", { item: updated });
+  }
+}
+
+export function rejectPermitRecord(
+  id: string,
+  reason: string,
+  note?: string
+): void {
+  const normalized = decodeURIComponent(id).toUpperCase();
+  const ts = formatNowShort();
+  const cleanReason = reason.trim() || "Dokumen kru kedaluwarsa";
+  const cleanNote =
+    note?.trim() ||
+    `Pengajuan ditolak karena ${cleanReason.toLowerCase()}. Mohon lengkapi perbaikan sebelum mengajukan ulang.`;
+  let updated: PermitRecord | undefined;
+  clientPermitsSnapshot = clientPermitsSnapshot.map((p) => {
+    if (p.id.toUpperCase() !== normalized) return p;
+    updated = {
+      ...p,
+      status: "Ditolak",
+      decisionLabel: `Admin Sari · ${ts.timeOnly}`,
+      countdownNote: `Ditolak ${ts.timeOnly}`,
+      summaryNote: `${cleanReason} · perlu pengajuan ulang`,
+      rejectedReason: cleanReason,
+      rejectedNote: cleanNote,
+      rejectedAtText: ts.label,
+      rejectedBy: "Admin Sari",
+    };
+    return updated;
+  });
+  emitPermits();
+  if (updated && typeof window !== "undefined") {
+    postModule("permits", { item: updated });
+  }
+}
+
+export function reopenPermitRecord(id: string): void {
+  const normalized = decodeURIComponent(id).toUpperCase();
+  let updated: PermitRecord | undefined;
+  clientPermitsSnapshot = clientPermitsSnapshot.map((p) => {
+    if (p.id.toUpperCase() !== normalized) return p;
+    updated = {
+      ...p,
+      status: "Menunggu",
+      decisionLabel: "Belum diputuskan",
+      summaryNote: "Menunggu peninjauan ulang oleh admin",
+    };
+    return updated;
+  });
+  emitPermits();
+  if (updated && typeof window !== "undefined") {
+    postModule("permits", { item: updated });
+  }
+}

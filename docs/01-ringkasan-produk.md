@@ -44,7 +44,7 @@ Aplikasi ini membantu admin pelabuhan untuk:
 | Live Maps | `/live-maps` | Tabel `module_state_store` + API `/api/modules/live-maps` (UI masih lokal `live-maps-data.ts`) |
 | SOS dan Insiden | `/sos-insiden`, `/[id]`, `/[id]/kirim-bantuan` | Tabel `sos_incidents` + API `/api/modules/sos` (UI masih lokal `sos-data.ts`) |
 | Manajemen Pelayaran | `/manage-pelayaran`, `/buat`, `/[id]`, `/[id]/kirim` | Tabel `voyage_schedules` + API `/api/modules/schedules` (UI masih lokal `schedule-data.ts`) |
-| Izin Berlayar | `/izin-berlayar`, `/[id]`, `/[id]/disetujui` | Tabel `permit_records` + API `/api/modules/permits` (UI masih lokal `permit-data.ts`) |
+| Izin Berlayar | `/izin-berlayar`, `/[id]`, `/[id]/disetujui`, `/[id]/ditolak` | MySQL penuh (`permit_records`) via `/api/modules/permits` |
 | Laporan Tangkapan | `/laporan-tangkapan`, `/[id]`, `/[id]/perhitungan` | Tabel `catch_report_records` + API `/api/modules/catch-reports` (UI masih lokal `catch-report-data.ts`) |
 | Isi BBM | `/isi-bbm`, `/[id]` | MySQL penuh (`fuel_requests`, `fuel_reimburse_recap`) via `/api/modules/fuel` |
 | Modal Operasional | `/modal-operasional` (`?tab=kapal\|gaji\|bbm\|perawatan\|pelayaran\|pajak`) | MySQL penuh (`capital_expenses`) via `/api/modules/capital` |
@@ -61,12 +61,12 @@ Aplikasi ini membantu admin pelabuhan untuk:
 - Manajemen Akun: daftar, tambah akun, detail profil lengkap, edit akun, ganti dokumen, reset kata sandi, aktif/nonaktif, catat pengiriman email, hapus akun (API).
 - Dashboard: data mercusuar apung, kapal radar, antrean izin berlayar, laporan tangkapan, isi BBM, log aktivitas, statistik akun pengguna; verifikasi status izin/tangkapan/BBM lewat `PATCH /api/dashboard`.
 - Radar Kapal: memperbarui status lokasi/aktif/sinyal mercusuar dari database (bila API berhasil).
-- Data Kapal (`vessel-data.ts` -> `/api/modules/vessels`), Mercusuar Apung (`buoy-data.ts` -> `/api/modules/buoys`), Isi BBM (`fuel-data.ts` -> `/api/modules/fuel`), Modal Operasional (`capital-data.ts` -> `/api/modules/capital`), dan Pengaturan Sistem (`settings-data.ts` -> `/api/settings` + sinkronisasi operator di `admins`).
+- Data Kapal (`vessel-data.ts` -> `/api/modules/vessels`), Mercusuar Apung (`buoy-data.ts` -> `/api/modules/buoys`), Izin Berlayar (`permit-data.ts` -> `/api/modules/permits`), Isi BBM (`fuel-data.ts` -> `/api/modules/fuel`), Modal Operasional (`capital-data.ts` -> `/api/modules/capital`), dan Pengaturan Sistem (`settings-data.ts` -> `/api/settings` + sinkronisasi operator di `admins`).
 - Log aktivitas global (`activity_logs`) dicatat pada setiap aksi tulis utama.
 
 ### API & tabel MySQL siap pakai (UI masih `useState` lokal)
 
-- Live Maps, SOS dan Insiden, Manajemen Pelayaran, Izin Berlayar, Laporan Tangkapan, dan Laporan & Statistik sudah memiliki tabel MySQL & endpoint `/api/modules/[module]` auto-seed, namun komponen halamannya belum memanggil `src/lib/module-client.ts` untuk hidrasi penuh saat halaman dimuat ulang.
+- Live Maps, SOS dan Insiden, Manajemen Pelayaran, Laporan Tangkapan, dan Laporan & Statistik sudah memiliki tabel MySQL & endpoint `/api/modules/[module]` auto-seed, namun komponen halamannya belum memanggil `src/lib/module-client.ts` untuk hidrasi penuh saat halaman dimuat ulang.
 - Pengiriman email pada menu akun hanya mencatat `email_sent_at` dan log; tidak ada integrasi SMTP/email provider.
 - OCR KTP, unggah dokumen PDF/izin, dan cetak surat masih berupa simulasi UI; unggah foto diri akun (`URL.createObjectURL`) masih bersifat sementara di browser.
 - Ekspor CSV dijalankan di browser dengan `Blob` dan unduhan langsung.

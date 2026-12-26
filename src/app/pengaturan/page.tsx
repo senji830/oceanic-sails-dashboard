@@ -1557,6 +1557,18 @@ function PengaturanContent() {
                     </option>
                   </select>
                 </div>
+                <div className="rounded-[10px] bg-[#EFF6FF] border border-[#DBEAFE] px-3.5 py-2.5">
+                  <p className="text-[11.5px] font-bold text-[#1E40AF]">
+                    Akses Peran: {opRole}
+                  </p>
+                  <p className="text-[11px] text-[#475569] mt-0.5">
+                    {opRole === "Super Admin"
+                      ? "Akses penuh seluruh modul, pengaturan sistem, integrasi, dan manajemen operator."
+                      : opRole === "Operator Dermaga"
+                        ? "Dapat memverifikasi izin berlayar, jadwal kapal, dan monitoring dermaga."
+                        : "Dapat mengelola laporan tangkapan, perhitungan pajak, Isi BBM, dan modal operasional."}
+                  </p>
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F1F5F9]">

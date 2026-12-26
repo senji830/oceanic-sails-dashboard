@@ -26,6 +26,7 @@ Semua rute berada di bawah `src/app/`. Halaman admin dibungkus `AdminShell` deng
 | `/izin-berlayar` | `app/izin-berlayar/page.tsx` | Client | `permit-data.ts` | `/izin-berlayar` |
 | `/izin-berlayar/[id]` | `app/izin-berlayar/[id]/page.tsx` | Client + Suspense | `permit-data.ts` | `/izin-berlayar` |
 | `/izin-berlayar/[id]/disetujui` | `app/izin-berlayar/[id]/disetujui/page.tsx` | Client + Suspense | `permit-data.ts` | `/izin-berlayar` |
+| `/izin-berlayar/[id]/ditolak` | `app/izin-berlayar/[id]/ditolak/page.tsx` | Client + Suspense | `permit-data.ts` | `/izin-berlayar` |
 | `/laporan-tangkapan` | `app/laporan-tangkapan/page.tsx` | Client | `catch-report-data.ts` | `/laporan-tangkapan` |
 | `/laporan-tangkapan/[id]` | `app/laporan-tangkapan/[id]/page.tsx` | Client + Suspense | `catch-report-data.ts` | `/laporan-tangkapan` |
 | `/laporan-tangkapan/[id]/perhitungan` | `app/laporan-tangkapan/[id]/perhitungan/page.tsx` | Client + Suspense | `catch-report-data.ts` | `/laporan-tangkapan` |
@@ -156,10 +157,11 @@ Item dengan hash tidak punya halaman khusus dan `activeHref` tidak pernah sama d
 
 ### 12. Izin Berlayar (`/izin-berlayar`)
 
-- Data statis `permit-data.ts` (`INITIAL_PERMITS`, syarat, awak, QR).
-- 4 KPI, kartu Perlu Diputuskan, Riwayat Pengajuan + Ekspor CSV (`riwayat-izin-berlayar.csv`).
-- `/izin-berlayar/[id]`: ringkasan, 6 syarat, susunan awak, rute, keputusan admin; setujui -> `/izin-berlayar/[id]/disetujui`.
+- Store MySQL (`permit-data.ts` -> `/api/modules/permits`, tabel `permit_records`, `useSyncExternalStore`) mencakup 8 pengajuan izin, syarat, awak, QR, serta alasan/catatan penolakan.
+- 4 KPI dinamis, kartu Perlu Diputuskan, Riwayat Pengajuan + Ekspor CSV (`riwayat-izin-berlayar.csv`).
+- `/izin-berlayar/[id]`: ringkasan, 6 syarat, susunan awak, rute, keputusan admin; setujui -> menyimpan ke MySQL dan menuju `/izin-berlayar/[id]/disetujui`; tolak -> menyimpan alasan/catatan ke MySQL dan menuju `/izin-berlayar/[id]/ditolak`.
 - `/izin-berlayar/[id]/disetujui`: izin disetujui, QR Laik Laut, pratinjau aplikasi Nahkoda.
+- `/izin-berlayar/[id]/ditolak`: banner merah penolakan, alasan & catatan admin, hasil pemeriksaan 6 syarat (sorot merah untuk syarat tidak terpenuhi), tombol `Buka Tinjau Ulang` (reopen status), tautan `Buka Manajemen Akun`, pratinjau tampilan status ditolak di aplikasi Nahkoda, dan riwayat pengajuan.
 
 ### 13. Laporan Tangkapan (`/laporan-tangkapan`)
 
@@ -255,6 +257,7 @@ Login (/, /login) ──sukses──> /dashboard
                                                                   └──> /laporan-tangkapan/[reportCode]/perhitungan
 
 /izin-berlayar ──> /izin-berlayar/[id] ──setujui──> /izin-berlayar/[id]/disetujui
+                                      └──tolak───> /izin-berlayar/[id]/ditolak ──tinjau ulang──> /izin-berlayar/[id]
 
 /laporan-tangkapan ──> /laporan-tangkapan/[id] ──verifikasi──> /laporan-tangkapan/[id]/perhitungan
 /laporan-tangkapan/[id]/perhitungan ──finalkan──> /laporan-keuangan

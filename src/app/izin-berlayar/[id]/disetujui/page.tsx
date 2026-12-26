@@ -1,10 +1,15 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AdminShell } from "@/components/admin-shell";
-import { INITIAL_PERMITS } from "@/components/permit-data";
+import {
+  findPermitById,
+  getPermitsServerSnapshot,
+  getPermitsSnapshot,
+  subscribePermits,
+} from "@/components/permit-data";
 
 const QR_MATRIX: number[][] = [
   [1,1,1,1,1,1,1,0,1,0,1,1,0,0,1,1,1,1,1,1,1],
@@ -60,9 +65,13 @@ function QrLaikLautSvg({ size = 164 }: { size?: number }) {
 
 function PermitApprovedContent() {
   const params = useParams<{ id: string }>();
+  const permits = useSyncExternalStore(
+    subscribePermits,
+    getPermitsSnapshot,
+    getPermitsServerSnapshot
+  );
   const permitId = decodeURIComponent(params?.id ?? "IZN-0112");
-  const permit =
-    INITIAL_PERMITS.find((p) => p.id === permitId) ?? INITIAL_PERMITS[0];
+  const permit = findPermitById(permitId, permits);
 
   return (
     <AdminShell

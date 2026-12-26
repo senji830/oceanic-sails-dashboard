@@ -1,10 +1,17 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AdminShell } from "@/components/admin-shell";
-import { INITIAL_PERMITS } from "@/components/permit-data";
+import {
+  approvePermitRecord,
+  findPermitById,
+  getPermitsServerSnapshot,
+  getPermitsSnapshot,
+  rejectPermitRecord,
+  subscribePermits,
+} from "@/components/permit-data";
 import {
   ScheduleRouteMap,
   TrawlerBoatSvg,
@@ -13,13 +20,21 @@ import {
 function PermitReviewContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const permits = useSyncExternalStore(
+    subscribePermits,
+    getPermitsSnapshot,
+    getPermitsServerSnapshot
+  );
   const permitId = decodeURIComponent(params?.id ?? "IZN-0112");
-  const permit =
-    INITIAL_PERMITS.find((p) => p.id === permitId) ?? INITIAL_PERMITS[0];
+  const permit = findPermitById(permitId, permits);
 
-  const [decision, setDecision] = useState<"approve" | "reject">("approve");
-  const [note, setNote] = useState<string>("");
-  const [rejectReason, setRejectReason] = useState<string>("");
+  const [decision, setDecision] = useState<"approve" | "reject">(
+    permit.status === "Ditolak" ? "reject" : "approve"
+  );
+  const [note, setNote] = useState<string>(permit.rejectedNote ?? "");
+  const [rejectReason, setRejectReason] = useState<string>(
+    permit.rejectedReason ?? ""
+  );
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -32,16 +47,15 @@ function PermitReviewContent() {
   const attentionCount = permit.requirements.length - passedCount;
 
   function handleApprove() {
+    approvePermitRecord(permit.id, note);
     router.push(`/izin-berlayar/${permit.id}/disetujui`);
   }
 
   function handleReject() {
     setDecision("reject");
-    setToast(
-      `Pengajuan ${permit.id} ditandai ditolak${
-        rejectReason ? ` (${rejectReason})` : ""
-      }. Nahkoda akan diminta mengajukan ulang.`
-    );
+    const chosenReason = rejectReason || "Dokumen kru kedaluwarsa";
+    rejectPermitRecord(permit.id, chosenReason, note);
+    router.push(`/izin-berlayar/${permit.id}/ditolak`);
   }
 
   return (
@@ -380,6 +394,20 @@ function PermitReviewContent() {
                   </option>
                 </select>
               </div>
+
+              <button
+                type="button"
+                onClick={decision === "approve" ? handleApprove : handleReject}
+                className={`w-full h-[38px] rounded-[9px] text-[12px] font-semibold transition-all active:scale-[0.98] cursor-pointer ${
+                  decision === "approve"
+                    ? "bg-[#1463FF] hover:bg-[#0F52D6] text-white shadow-[0_3px_10px_rgba(20,99,255,0.24)]"
+                    : "bg-[#DC2626] hover:bg-[#B91C1C] text-white shadow-[0_3px_10px_rgba(220,38,38,0.24)]"
+                }`}
+              >
+                {decision === "approve"
+                  ? "✓ Konfirmasi Setujui & Terbitkan QR"
+                  : "× Konfirmasi Tolak & Kirim Alasan"}
+              </button>
             </section>
 
             {/* 3. Riwayat Pengajuan */}

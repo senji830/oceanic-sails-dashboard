@@ -48,7 +48,8 @@
     │   │   ├── page.tsx
     │   │   └── [id]/
     │   │       ├── page.tsx
-    │   │       └── disetujui/page.tsx
+    │   │       ├── disetujui/page.tsx
+    │   │       └── ditolak/page.tsx
     │   ├── laporan-tangkapan/
     │   │   ├── page.tsx
     │   │   └── [id]/
@@ -111,7 +112,7 @@
     │   ├── sos-dispatch-map.tsx               # Peta bantuan SVG animasi rute
     │   ├── schedule-data.ts                   # Dataset jadwal pelayaran, opsi kapal/kru, kalender
     │   ├── schedule-route-map.tsx             # Peta rute tangkap & TrawlerBoatSvg
-    │   ├── permit-data.ts                     # Dataset izin berlayar, syarat, awak, QR
+    │   ├── permit-data.ts                     # Store MySQL izin berlayar, syarat, awak, QR, status ditolak
     │   ├── catch-report-data.ts               # Dataset laporan tangkapan, scan tangki, pajak
     │   ├── fuel-data.ts                       # Store MySQL isi BBM, SPBN, rekap reimburse
     │   ├── fuel-spbn-map.tsx                  # Peta skematik Pelabuhan Cilacap & SPBN SVG

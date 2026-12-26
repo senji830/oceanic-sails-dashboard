@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AdminShell } from "@/components/admin-shell";
 import {
-  INITIAL_PERMITS,
+  getPermitsServerSnapshot,
+  getPermitsSnapshot,
+  subscribePermits,
   type PermitStatus,
 } from "@/components/permit-data";
 import { TrawlerBoatSvg } from "@/components/schedule-route-map";
@@ -18,11 +20,16 @@ function statusPillClass(status: PermitStatus): string {
     case "Disetujui":
       return "bg-[#EFF6FF] text-[#1D4ED8]";
     default:
-      return "bg-[#F1F5F9] text-[#64748B]";
+      return "bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]";
   }
 }
 
 export default function IzinBerlayarPage() {
+  const permits = useSyncExternalStore(
+    subscribePermits,
+    getPermitsSnapshot,
+    getPermitsServerSnapshot
+  );
   const [statusTab, setStatusTab] = useState<StatusTab>("semua");
   const [shipFilter, setShipFilter] = useState<string>("Semua Kapal");
   const [statusFilter, setStatusFilter] = useState<string>("Semua Status");
@@ -36,12 +43,20 @@ export default function IzinBerlayarPage() {
   }, [toast]);
 
   const pendingPermits = useMemo(
-    () => INITIAL_PERMITS.filter((p) => p.status === "Menunggu"),
-    []
+    () => permits.filter((p) => p.status === "Menunggu"),
+    [permits]
+  );
+  const approvedCount = useMemo(
+    () => permits.filter((p) => p.status === "Disetujui").length,
+    [permits]
+  );
+  const rejectedCount = useMemo(
+    () => permits.filter((p) => p.status === "Ditolak").length,
+    [permits]
   );
 
   const filteredPermits = useMemo(() => {
-    return INITIAL_PERMITS.filter((p) => {
+    return permits.filter((p) => {
       if (statusTab === "menunggu" && p.status !== "Menunggu") return false;
       if (statusTab === "disetujui" && p.status !== "Disetujui") return false;
       if (statusTab === "ditolak" && p.status !== "Ditolak") return false;
@@ -50,7 +65,7 @@ export default function IzinBerlayarPage() {
         return false;
       return true;
     });
-  }, [statusTab, shipFilter, statusFilter]);
+  }, [permits, statusTab, shipFilter, statusFilter]);
 
   function handleExportCsv() {
     const header = [
@@ -129,7 +144,7 @@ export default function IzinBerlayarPage() {
               </div>
               <div>
                 <p className="text-[20px] font-bold text-[#0F172A] leading-tight">
-                  2
+                  {pendingPermits.length}
                 </p>
                 <p className="text-[11px] text-[#64748B] mt-0.5">
                   Menunggu Keputusan
@@ -157,7 +172,7 @@ export default function IzinBerlayarPage() {
               </div>
               <div>
                 <p className="text-[20px] font-bold text-[#0F172A] leading-tight">
-                  5
+                  {approvedCount}
                 </p>
                 <p className="text-[11px] text-[#64748B] mt-0.5">
                   Disetujui Bulan Ini
@@ -186,7 +201,7 @@ export default function IzinBerlayarPage() {
               </div>
               <div>
                 <p className="text-[20px] font-bold text-[#0F172A] leading-tight">
-                  1
+                  {rejectedCount}
                 </p>
                 <p className="text-[11px] text-[#64748B] mt-0.5">
                   Ditolak Bulan Ini
@@ -232,10 +247,10 @@ export default function IzinBerlayarPage() {
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
-                { key: "semua", label: "Semua (8)" },
-                { key: "menunggu", label: "Menunggu (2)" },
-                { key: "disetujui", label: "Disetujui (5)" },
-                { key: "ditolak", label: "Ditolak (1)" },
+                { key: "semua", label: `Semua (${permits.length})` },
+                { key: "menunggu", label: `Menunggu (${pendingPermits.length})` },
+                { key: "disetujui", label: `Disetujui (${approvedCount})` },
+                { key: "ditolak", label: `Ditolak (${rejectedCount})` },
               ] as { key: StatusTab; label: string }[]
             ).map((tab) => {
               const active = statusTab === tab.key;
@@ -517,9 +532,13 @@ export default function IzinBerlayarPage() {
                           href={
                             row.status === "Disetujui"
                               ? `/izin-berlayar/${row.id}/disetujui`
-                              : `/izin-berlayar/${row.id}`
+                              : `/izin-berlayar/${row.id}/ditolak`
                           }
-                          className="inline-flex px-4 py-1.5 rounded-[8px] bg-white border border-[#DCE4F0] hover:bg-[#F1F6FF] text-[#1D4ED8] text-[11.5px] font-semibold transition-all active:scale-[0.97]"
+                          className={`inline-flex px-4 py-1.5 rounded-[8px] border text-[11.5px] font-semibold transition-all active:scale-[0.97] ${
+                            row.status === "Ditolak"
+                              ? "bg-[#FEF2F2] border-[#FECACA] hover:bg-[#FEE2E2] text-[#DC2626]"
+                              : "bg-white border-[#DCE4F0] hover:bg-[#F1F6FF] text-[#1D4ED8]"
+                          }`}
                         >
                           Detail
                         </Link>
@@ -532,7 +551,7 @@ export default function IzinBerlayarPage() {
           </div>
 
           <div className="px-4 py-3 border-t border-[#F1F5F9] text-[11.5px] text-[#64748B]">
-            Menampilkan 1-{filteredPermits.length} dari {INITIAL_PERMITS.length} izin
+            Menampilkan 1-{filteredPermits.length} dari {permits.length} izin
           </div>
         </section>
       </div>

@@ -83,6 +83,12 @@ Semua modul data berada di `src/components/`. Sebagian modul (`vessel-data.ts`, 
 - Ekspor: `INITIAL_BUOYS` (6 unit: `MA-01`..`MA-06`), `subscribeBuoys`, `getBuoysSnapshot`, `getBuoysServerSnapshot`, `upsertBuoyRecord(buoy)`, `addBuoyInspection(buoyId, entry, nextDate)`, `findBuoyById(id, buoys?)`, `formatDecimalComma(val)`.
 - Dipakai `/mercusuar-apung/**` dan `buoy-form.tsx`.
 
+### `permit-data.ts`
+
+- Tipe: `PermitStatus`, `PermitRequirement`, `PermitCrewMember`, `PermitRecord` (termasuk metadata `approvedNote`, `rejectedReason`, `rejectedNote`, `rejectedAtText`, `rejectedBy`).
+- Ekspor store (`useSyncExternalStore`, sinkron MySQL via `/api/modules/permits`): `INITIAL_PERMITS`, `subscribePermits`, `getPermitsSnapshot`, `getPermitsServerSnapshot`, `findPermitById(id, permits?)`, `approvePermitRecord(id, note?)`, `rejectPermitRecord(id, reason, note?)`, `reopenPermitRecord(id)`.
+- Dipakai `/izin-berlayar`, `/izin-berlayar/[id]`, `/izin-berlayar/[id]/disetujui`, dan `/izin-berlayar/[id]/ditolak`.
+
 ### `settings-data.ts`
 
 - Tipe: `SettingsTab`, `OperatorRole`, `OperatorStatus`, `OperatorRecord`, `PermissionRow`, `OperatorLogEntry`, `PortInfo`, `AppIdentity`, `EligibilityRules`, `VoyageStandards`, `NotificationChannelRow`, `BackupArchiveInfo`, `BuoyGatewayConfig`, `AiScannerDevice`, `SatelliteConfig`, `SatelliteVessel`, `WeatherConfig`, `WeatherSyncLog`, `SettingsState`.

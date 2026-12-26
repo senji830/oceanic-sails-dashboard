@@ -2906,6 +2906,10 @@ function IsiBbmContent() {
                 <span className="font-bold">{formatFuelRp(manualTotalPreview)}</span>
               </div>
 
+              <div className="rounded-[10px] bg-[#EFF6FF] border border-[#DBEAFE] px-3.5 py-2 text-[11.5px] text-[#1E40AF]">
+                Pengajuan manual langsung tercatat ke database MySQL dan log aktivitas admin.
+              </div>
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"

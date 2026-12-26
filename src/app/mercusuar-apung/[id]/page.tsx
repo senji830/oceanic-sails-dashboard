@@ -1002,9 +1002,14 @@ function BuoyDetailContent() {
               className="animate-modal-in w-full max-w-[420px] rounded-[16px] bg-white border border-[#E5EAF2] p-5 shadow-2xl space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-[15px] font-bold text-[#0F172A]">
-                  Jadwalkan Inspeksi · {buoy.id}
-                </h3>
+                <div>
+                  <h3 className="text-[15px] font-bold text-[#0F172A]">
+                    Jadwalkan Inspeksi · {buoy.id}
+                  </h3>
+                  <p className="text-[11.5px] text-[#64748B]">
+                    {buoy.location} · {buoy.zone} · {buoy.distanceFromCoastKm} km dari pantai
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowInspectModal(false)}
@@ -1012,6 +1017,23 @@ function BuoyDetailContent() {
                 >
                   Tutup
                 </button>
+              </div>
+              <div className="rounded-[10px] bg-[#F8FAFC] border border-[#E5EAF2] px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[10.5px] text-[#64748B]">Kondisi Unit Saat Ini</p>
+                  <p className="text-[11.5px] font-bold text-[#0F172A] truncate">
+                    Baterai {buoy.batteryPct}% · Panel {buoy.powerAndPhysical.solarChargingW} W · Inspeksi: {buoy.maintenance.lastInspection}
+                  </p>
+                </div>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10.5px] font-semibold shrink-0 ${
+                    buoy.batteryPct >= 60
+                      ? "bg-[#DCFCE7] text-[#15803D]"
+                      : "bg-[#FEF3C7] text-[#B45309]"
+                  }`}
+                >
+                  {buoy.batteryPct >= 60 ? "Normal" : "Perhatian"}
+                </span>
               </div>
               <div className="space-y-3">
                 <div>
