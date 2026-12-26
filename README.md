@@ -53,9 +53,9 @@ Aplikasi ini dibangun tanpa library UI/peta/grafik pihak ketiga (seluruh peta ma
 
 ## Video Demo
 
-[![Tonton Video Demo Oceanic Sails Full Tour](https://drive.google.com/thumbnail?id=1jK28dtmiXSkGyFlTbASpQoVfmfG2RWRn&sz=w1200)](https://drive.google.com/file/d/1jK28dtmiXSkGyFlTbASpQoVfmfG2RWRn/view?usp=drivesdk)
+[![Tonton Video Demo Oceanic Sails Full Tour](https://drive.google.com/thumbnail?id=1Fxy8gP6lF7r7cjlY0Nla97EkgMTuOQUX&sz=w1200)](https://drive.google.com/file/d/1Fxy8gP6lF7r7cjlY0Nla97EkgMTuOQUX/view?usp=drivesdk)
 
-Klik gambar di atas atau tautan berikut untuk menonton tur lengkap aplikasi: [oceanic-sails-full-tour.mp4 (Google Drive)](https://drive.google.com/file/d/1jK28dtmiXSkGyFlTbASpQoVfmfG2RWRn/view?usp=drivesdk)
+Klik gambar di atas atau tautan berikut untuk menonton tur lengkap aplikasi: [oceanic-sails-full-tour.mp4 (Google Drive)](https://drive.google.com/file/d/1Fxy8gP6lF7r7cjlY0Nla97EkgMTuOQUX/view?usp=drivesdk)
 
 ---
 
