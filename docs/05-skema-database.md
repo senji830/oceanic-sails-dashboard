@@ -5,33 +5,34 @@ Database: `oceanic_sails_admin` (MySQL `8.4.3`, InnoDB, `utf8mb4` / `utf8mb4_uni
 Sumber kanonik: `database/oceanic_sails_admin.sql`.
 Inisialisasi: `npm run db:setup` -> `scripts/init-db.mjs`.
 
-## Daftar 23 Tabel
+## Daftar 24 Tabel
 
 | No | Tabel | Fungsi |
 | --- | --- | --- |
 | 1 | `admins` | Akun admin & operator panel (4 peran), email, dan hash kata sandi |
 | 2 | `admin_sessions` | Token sesi login admin yang aktif |
-| 3 | `vessels` | Master kapal ringkas untuk dashboard & koordinat radar |
-| 4 | `crew_accounts` | Profil lengkap akun Nahkoda & Kru |
-| 5 | `account_documents` | Dokumen & sertifikat per akun |
-| 6 | `account_voyages` | Riwayat pelayaran per akun |
-| 7 | `account_activity_logs` | Log aktivitas per akun |
-| 8 | `buoys` | Mercusuar apung `MA-01`..`MA-05` untuk dashboard & radar |
-| 9 | `sailing_permits` | Antrean izin berlayar ringkas untuk dashboard |
-| 10 | `catch_reports` | Laporan tangkapan ringkas untuk dashboard |
-| 11 | `fuel_refills` | Pengisian BBM ringkas untuk dashboard |
-| 12 | `activity_logs` | Log aktivitas global sistem & admin |
-| 13 | `app_settings` | Konfigurasi key-value JSON (`/pengaturan` & 3 sub-halaman) |
-| 14 | `master_vessels` | Data lengkap Data Kapal (`payload_json` + indeks status) |
-| 15 | `master_buoys` | Data lengkap Mercusuar Apung (`payload_json` + zona/status) |
-| 16 | `fuel_requests` | Data lengkap pengajuan & verifikasi Isi BBM |
-| 17 | `fuel_reimburse_recap` | Rekap reimburse BBM per kapal |
-| 18 | `permit_records` | Rekam lengkap pengajuan Izin Berlayar |
-| 19 | `catch_report_records` | Rekam lengkap Laporan Tangkapan & pajak/retribusi |
-| 20 | `voyage_schedules` | Jadwal pelayaran lengkap (`/manage-pelayaran`) |
-| 21 | `sos_incidents` | Rekam insiden SOS & penanganan (`/sos-insiden`) |
-| 22 | `capital_expenses` | Catatan pengeluaran Modal Operasional (`/modal-operasional`) |
-| 23 | `module_state_store` | Store JSON lintas modul (`live-maps`, `analytics`) |
+| 3 | `crew_sessions` | Hash `SHA-256` token sesi Bearer untuk aplikasi mobile Nahkoda & Kru |
+| 4 | `vessels` | Master kapal ringkas untuk dashboard & koordinat radar |
+| 5 | `crew_accounts` | Profil lengkap akun Nahkoda & Kru |
+| 6 | `account_documents` | Dokumen & sertifikat per akun |
+| 7 | `account_voyages` | Riwayat pelayaran per akun |
+| 8 | `account_activity_logs` | Log aktivitas per akun |
+| 9 | `buoys` | Mercusuar apung `MA-01`..`MA-05` untuk dashboard & radar |
+| 10 | `sailing_permits` | Antrean izin berlayar ringkas untuk dashboard |
+| 11 | `catch_reports` | Laporan tangkapan ringkas untuk dashboard |
+| 12 | `fuel_refills` | Pengisian BBM ringkas untuk dashboard |
+| 13 | `activity_logs` | Log aktivitas global sistem & admin |
+| 14 | `app_settings` | Konfigurasi key-value JSON (`/pengaturan` & 3 sub-halaman) |
+| 15 | `master_vessels` | Data lengkap Data Kapal (`payload_json` + indeks status) |
+| 16 | `master_buoys` | Data lengkap Mercusuar Apung (`payload_json` + zona/status) |
+| 17 | `fuel_requests` | Data lengkap pengajuan & verifikasi Isi BBM |
+| 18 | `fuel_reimburse_recap` | Rekap reimburse BBM per kapal |
+| 19 | `permit_records` | Rekam lengkap pengajuan Izin Berlayar |
+| 20 | `catch_report_records` | Rekam lengkap Laporan Tangkapan & pajak/retribusi |
+| 21 | `voyage_schedules` | Jadwal pelayaran lengkap (`/manage-pelayaran`) |
+| 22 | `sos_incidents` | Rekam insiden SOS & penanganan (`/sos-insiden`) |
+| 23 | `capital_expenses` | Catatan pengeluaran Modal Operasional (`/modal-operasional`) |
+| 24 | `module_state_store` | Store JSON lintas modul (`live-maps`, `analytics`) |
 
 ## ERD (Relasi Logis)
 
@@ -41,6 +42,7 @@ admins (1) ──────< (N) admin_sessions        [FK nyata: admin_sessio
 crew_accounts.account_code (UNIQUE) ──< account_documents.account_code       [relasi logis, tanpa FK]
                                      ──< account_voyages.account_code        [relasi logis, tanpa FK]
                                      ──< account_activity_logs.account_code   [relasi logis, tanpa FK]
+                                     ──< crew_sessions.account_code           [relasi logis, tanpa FK]
 
 vessels.name <──referensi teks──> crew_accounts.vessel_name
                                ├──> sailing_permits.vessel_name
@@ -81,6 +83,21 @@ Hanya ada **satu foreign key fisik** di database: `admin_sessions.admin_id -> ad
 | `created_at` | `TIMESTAMP` | NO | `CURRENT_TIMESTAMP` | - |
 
 Indeks: `idx_admin_sessions_admin (admin_id)`, `idx_admin_sessions_expires (expires_at)`.
+
+### 2b. `crew_sessions`
+
+Menyimpan sesi Bearer token aplikasi mobile Nahkoda & Kru secara terisolasi dari `admin_sessions`. Token mentah tidak pernah disimpan di database; hanya hash `SHA-256`. Tabel ini juga otomatis dibuat secara idempoten oleh `ensureCrewSessionsTable()` di `src/lib/mobile-auth.ts`.
+
+| Kolom | Tipe | Null | Default | Keterangan |
+| --- | --- | --- | --- | --- |
+| `token_hash` | `CHAR(64)` | NO | - | PK; `SHA-256` hex dari token acak 32 byte |
+| `account_code` | `VARCHAR(20)` | NO | - | Relasi logis ke `crew_accounts.account_code` |
+| `role` | `ENUM('Nahkoda','Kru')` | NO | - | Peran akun saat sesi dibuat |
+| `vessel_name` | `VARCHAR(100)` | NO | - | Kapal yang ditugaskan untuk scoping data |
+| `expires_at` | `DATETIME` | NO | - | 12 jam (biasa) atau 14 hari (`rememberMe = true`) |
+| `created_at` | `TIMESTAMP` | NO | `CURRENT_TIMESTAMP` | - |
+
+Indeks: `idx_crew_sessions_account (account_code)`, `idx_crew_sessions_expires (expires_at)`.
 
 ### 3. `vessels`
 
@@ -299,7 +316,7 @@ Langkah `npm run db:setup`:
 
 ## Sumber Skema Kanonik
 
-Untuk instalasi baru maupun pengembangan tim, **selalu gunakan `database/oceanic_sails_admin.sql` (23 tabel lengkap)** atau jalankan `npm run db:setup`. Snapshot dump lama 12 tabel sudah dihapus agar tidak menimbulkan kebingungan saat impor manual.
+Untuk instalasi baru maupun pengembangan tim, **selalu gunakan `database/oceanic_sails_admin.sql` (24 tabel lengkap)** atau jalankan `npm run db:setup`. Snapshot dump lama 12 tabel sudah dihapus agar tidak menimbulkan kebingungan saat impor manual.
 
 ## Aturan Query di Aplikasi
 

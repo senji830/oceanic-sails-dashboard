@@ -34,6 +34,11 @@ Semua endpoint berada di `src/app/api/**/route.ts` dan mengembalikan JSON. Handl
 | `GET` | `/api/modules/[module]` | `api/modules/[module]/route.ts` | Baca (dan auto-seed bila kosong) data modul dari MySQL |
 | `POST` | `/api/modules/[module]` | `api/modules/[module]/route.ts` | Insert/update record modul & catat ke `activity_logs` |
 | `DELETE` | `/api/modules/[module]` | `api/modules/[module]/route.ts` | Hapus item modul berdasarkan `?id=` (khusus modul tabel baris) |
+| `POST` | `/api/mobile/auth/login` | `api/mobile/auth/login/route.ts` | Login Nahkoda/Kru via `account_code` + PIN (rate limit 5x/15 mnt, token SHA-256) |
+| `POST` | `/api/mobile/auth/logout` | `api/mobile/auth/logout/route.ts` | Cabut sesi mobile berdasarkan Bearer token |
+| `POST` | `/api/mobile/auth/change-password` | `api/mobile/auth/change-password/route.ts` | Ganti PIN/kata sandi awak (cabut sesi perangkat lain) |
+| `GET` | `/api/mobile/sync` | `api/mobile/sync/route.ts` | Pull snapshot operasional khusus kapal akun awak |
+| `POST` | `/api/mobile/sync` | `api/mobile/sync/route.ts` | Push aksi awak (`sos`, `permit_submit`, `catch_report_submit`, `fuel_refill`, `schedule_confirm`) |
 
 `[id]` pada akun adalah `account_code` (mis. `555-001`), di-`decodeURIComponent` di handler.
 
@@ -457,5 +462,23 @@ Endpoint generik terproteksi (helper klien di `src/lib/module-client.ts`) dengan
   - `500`/`503`: selalu mengembalikan pesan generik Bahasa Indonesia tanpa membocorkan pesan internal MySQL.
 - Seluruh respons `/api/*` menyertakan header `Cache-Control: no-store, no-cache, must-revalidate, private` beserta header keamanan global (CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`).
 - Error validasi/auth mengembalikan `{ "ok": false, "error": "..." }` (atau `{ "error": "..." }` pada beberapa respons login). Klien memeriksa `res.ok` dan/atau `data.ok`.
-- Handler `POST /api/auth/login` dan `POST /api/auth/logout` tidak memanggil `connection()` karena bukan `GET`; handler `GET` (health, auth/me, dashboard, accounts, accounts/[id], settings, modules/[module]) memanggil `await connection()`.
+- Handler `POST /api/auth/login` dan `POST /api/auth/logout` tidak memanggil `connection()` karena bukan `GET`; handler `GET` (health, auth/me, dashboard, accounts, accounts/[id], settings, modules/[module], mobile/sync) memanggil `await connection()`.
 - Tipe konteks route dinamis: `RouteContext<"/api/accounts/[id]">` dan `RouteContext<"/api/modules/[module]">` dengan `await ctx.params`.
+
+---
+
+## API Mobile Nahkoda & Kru (`/api/mobile/*`)
+
+Memungkinkan aplikasi Flutter melakukan sinkronisasi langsung memakai ID Nahkoda/Kru (`crew_accounts.account_code`, mis. `555-001` / `333-001`) **tanpa akun admin**:
+
+- **`POST /api/mobile/auth/login`**: publik, rate limit in-memory 5 percobaan gagal / 15 menit per ID+IP (`429 Retry-After`), verifikasi `verifySecret` (`scryptSync` + `timingSafeEqual`), mengembalikan token 64-hex (di DB `crew_sessions` hanya disimpan hash `SHA-256`).
+- **`POST /api/mobile/auth/logout`**: menghapus hash sesi berdasarkan `Authorization: Bearer <token>`.
+- **`POST /api/mobile/auth/change-password`**: wajib Bearer token valid, verifikasi PIN lama, kebijakan sandi minimal 8 karakter (huruf + angka), mengosongkan `initial_password_plain`, dan mencabut sesi perangkat lain.
+- **`GET /api/mobile/sync`**: wajib Bearer token valid; data **di-scope ketat** ke `vessel_name` akun awak (serta data `master_buoys`).
+- **`POST /api/mobile/sync`**: wajib Bearer token valid; memvalidasi enum `action`:
+  - `sos` (Nahkoda & Kru) -> menulis `sos_incidents` berstatus `Aktif` untuk kapal sendiri.
+  - `permit_submit` (**khusus Nahkoda**, Kru -> `403`) -> dipaksa status `Menunggu`.
+  - `catch_report_submit` (**khusus Nahkoda**, Kru -> `403`) -> dipaksa status `Perlu verifikasi`.
+  - `fuel_refill` (Nahkoda & Kru) -> dipaksa status `Menunggu verifikasi`.
+  - `schedule_confirm` (Nahkoda & Kru) -> mencatat konfirmasi di `activity_logs`.
+- Token Bearer mobile **tidak dapat** mengakses endpoint admin (`/api/dashboard`, `/api/accounts*`, `/api/settings`, `/api/modules/*`).

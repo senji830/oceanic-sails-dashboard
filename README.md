@@ -14,7 +14,9 @@ Aplikasi ini dibangun tanpa library UI/peta/grafik pihak ketiga (seluruh peta ma
 | UI & Bahasa | React `19.3.0`, TypeScript `5` |
 | Styling | Tailwind CSS `4.3.3` (`@tailwindcss/turbopack`) + sistem motion di `globals.css` |
 | Database | MySQL `8.4.3` (Laragon) dengan driver `mysql2` (`mysql2/promise` pool) |
-| Autentikasi & Guard | Hash `crypto.scryptSync` + sesi tabel `admin_sessions` + cookie `httpOnly` `os_session` + `src/proxy.ts` & `src/lib/api-auth.ts` |
+| Autentikasi & Guard | Admin: `crypto.scryptSync` + `admin_sessions` + cookie `httpOnly` `os_session` + `src/proxy.ts` & `src/lib/api-auth.ts`; Mobile Awak: Bearer token di-hash `SHA-256` di `crew_sessions` (`/api/mobile/*`) |
+| Keamanan Web | Validasi input server (`src/lib/security.ts`), anti-SQLi (prepared statement `?`), anti-XSS/SSRF/CSRF Origin guard, anti-CSV formula (`src/lib/csv.ts`), CSP & HTTP security headers (`next.config.ts`) |
+| Aplikasi Mobile | Flutter `3.47.5` / Dart `3.13.4` (`mobile_app/`), `go_router`, `qr_flutter`, `http`, `AndroidKeyStore` AES-256-GCM, R8 + `--obfuscate`, HTTPS wajib |
 
 ---
 
@@ -47,7 +49,42 @@ Aplikasi ini dibangun tanpa library UI/peta/grafik pihak ketiga (seluruh peta ma
 ### 6. Sistem
 - **Pengaturan Sistem (`/pengaturan`)**: 4 tab (`Akses & Aktivitas`, `Pelabuhan & Aplikasi`, `Aturan & Standar`, `Notifikasi & Integrasi`) mencakup kelola operator & matriks hak akses, log aktivitas CSV, profil pangkalan & unggah logo aplikasi, aturan kelayakan & kalkulator estimasi logistik live, kanal notifikasi, cadangan/ekspor, serta 3 sub-halaman konfigurasi: **Mercusuar & AI Scanner** (`/pengaturan/perangkat`), **Satelit Wilayah ID-OS-01** (`/pengaturan/satelit`), dan **API Cuaca Maritim BMKG** (`/pengaturan/cuaca`).
 
-> **Status Data:** Database MySQL (`oceanic_sails_admin`) kini memiliki **23 tabel** dan **5 akun admin/operator aktif**. Fitur **Autentikasi**, **Dashboard**, **Manajemen Akun**, **Data Kapal**, **Mercusuar Apung**, **Isi BBM**, **Modal Operasional**, dan **Pengaturan Sistem** sudah terhidrasi dan menyimpan perubahan langsung ke MySQL melalui `/api/accounts`, `/api/dashboard`, `/api/settings`, dan `/api/modules/[module]`. Modul **Radar Kapal**, **Live Maps**, **SOS dan Insiden**, **Manajemen Pelayaran**, **Izin Berlayar**, **Laporan Tangkapan**, dan **Laporan & Statistik** sudah memiliki tabel MySQL dan endpoint API yang terisi otomatis (auto-seed), sementara komponen halamannya masih bertahap dihubungkan untuk hidrasi penuh di sisi klien. Seluruh 14 menu sidebar sudah memiliki halaman tersendiri.
+> **Status Data:** Database MySQL (`oceanic_sails_admin`) kini memiliki **24 tabel** (termasuk `crew_sessions` untuk sesi mobile awak) dan **5 akun admin/operator aktif**. Fitur **Autentikasi**, **Dashboard**, **Manajemen Akun**, **Izin Berlayar**, **Data Kapal**, **Mercusuar Apung**, **Isi BBM**, **Modal Operasional**, **Pengaturan Sistem**, dan **API Mobile Awak (`/api/mobile/*`)** sudah terhubung penuh ke MySQL. Modul **Radar Kapal**, **Live Maps**, **SOS dan Insiden**, **Manajemen Pelayaran**, **Laporan Tangkapan**, dan **Laporan & Statistik** sudah memiliki tabel MySQL dan endpoint API yang terisi otomatis (auto-seed), sementara komponen halamannya masih bertahap dihubungkan untuk hidrasi penuh di sisi klien. Seluruh 14 menu sidebar sudah memiliki halaman tersendiri.
+
+---
+
+## Aplikasi Mobile Flutter (`mobile_app/`)
+
+Proyek ini juga dilengkapi aplikasi mobile **Oceanic Sails Mobile** berbasis **Flutter** (`id.oceanicsails.oceanic_sails_mobile`) di folder [`mobile_app/`](./mobile_app/README.md) untuk **Nahkoda** dan **Kru**, yang terhubung ke Admin Web Dashboard ini.
+
+### Fitur & Keunggulan Utama
+- **38 rute dual-role (Nahkoda & Kru)**: Splash screen, Welcome, Masuk, Ganti Kata Sandi Pertama, Beranda, Cuaca & Gelombang, Live Map interaktif, Pelayaran & Jadwal, Checklist Kesiapan (18 item), Status Izin & QR Laik Laut, Data Tangkapan 6 Tangki + alur AI Kru 5 langkah, Pengesahan Laporan PIN 6 digit, Logistik & Isi BBM, Modal Operasional, SOS tahan 3 detik (antre offline & interkom PTT), Notifikasi, Profil, dan **Koneksi Dashboard Admin** (`/koneksi-admin`).
+- **Sinkronisasi ID Nahkoda / Kru tanpa akun admin**: tab default di `/koneksi-admin` menggunakan endpoint `/api/mobile/*` (`POST /api/mobile/auth/login`, `POST /api/mobile/auth/logout`, `POST /api/mobile/auth/change-password`, `GET/POST /api/mobile/sync`). Tab **Akun Admin** tetap tersedia sebagai opsi kedua.
+- **Tampilan & motion**: ikon peluncur bulat/adaptif dan splash screen native memakai logo asli **Oceanic Sails**, tata letak terpusat untuk perangkat mobile maupun pratinjau desktop `440px`, serta sistem animasi ringan (`oceanic_motion.dart`) yang mengikuti pola `MOTION 2 / Balanced` dan menghormati pengaturan `disableAnimations`.
+
+### Ringkasan Keamanan Mobile & API
+- **Token ter-hash di server**: `crew_sessions` hanya menyimpan digest **`SHA-256`** dari token acak 32 byte (`64` karakter hex).
+- **Anti brute-force & RBAC terpisah**: login mobile dibatasi `5` percobaan gagal per `15 menit` per `accountCode + IP` (`429 Retry-After`); `GET /api/mobile/sync` membatasi data hanya pada kapal akun awak; aksi `permit_submit` & `catch_report_submit` hanya untuk **Nahkoda** (`403` untuk **Kru**); status awal dikunci server (`Menunggu`, `Perlu verifikasi`, `Menunggu verifikasi`).
+- **Hardening Android**: penyimpanan token menggunakan `AndroidKeyStore` **AES-256-GCM** melalui `MethodChannel("id.oceanicsails.security/keystore")`, HTTP cleartext diblokir (`network_security_config.xml` + `usesCleartextTraffic="false"`), backup nonaktif (`allowBackup="false"`), izin minimal (`INTERNET`), serta R8 shrinking & `--obfuscate`.
+
+### Menjalankan, Build, & Pasang di HP Android
+
+```bash
+cd mobile_app
+flutter pub get
+flutter analyze
+flutter test
+
+# Build release APK ter-obfuscate (arm64)
+flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=build/symbols
+
+# Pasang ke HP Android yang terhubung USB
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+Akun seed demo mobile: Nahkoda **`555-001`** (`Budi Santoso`, `KM Samudra Jaya`) dan Kru **`333-001`** (`Agus Setiawan`, `KM Samudra Jaya`) dengan PIN awal **`123456`** (disarankan segera diganti lewat `/ganti-kata-sandi`).
+
+> **Catatan produksi:** Endpoint `/api/mobile/*` harus ikut di-deploy ke server produksi Vercel (`oceanic-sails-dashboard.vercel.app`) agar HP bisa melakukan sinkronisasi langsung. Sebelum distribusi Play Store, gunakan *release keystore* khusus (build sideload lokal masih memakai *debug signing key*) dan pertimbangkan rate limiter terdistribusi (mis. Upstash Redis / Vercel WAF).
 
 ---
 
@@ -63,18 +100,19 @@ Klik gambar di atas atau tautan berikut untuk menonton tur lengkap aplikasi: [oc
 
 ```text
 .
-├── docs/                      # Dokumentasi teknis modular lengkap
-├── dokumentasi.md             # Dokumentasi ringkas proyek
-├── database/
-│   └── oceanic_sails_admin.sql    # Skema kanonik 23 tabel + seed awal
-├── scripts/
-│   └── init-db.mjs            # Script setup & migrasi database otomatis
-├── public/ui/                 # Aset logo, wordmark, batik, radar, & ikon asli
-└── src/
-    ├── proxy.ts               # Guard sesi halaman & endpoint API
-    ├── app/                   # Halaman App Router (49 rute) & API Route Handlers (/api/*)
-    ├── components/            # Komponen UI bersama, peta/ilustrasi SVG, & store klien tersinkron API
-    └── lib/                   # Pool MySQL (db.ts), auth (auth.ts, session-store.ts, api-auth.ts), module-client.ts, tipe akun
+â”œâ”€â”€ docs/                      # Dokumentasi teknis modular lengkap
+â”œâ”€â”€ dokumentasi.md             # Dokumentasi ringkas proyek
+â”œâ”€â”€ database/
+â”‚   â””â”€â”€ oceanic_sails_admin.sql    # Skema kanonik 24 tabel + seed awal
+â”œâ”€â”€ scripts/
+â”‚   â””â”€â”€ init-db.mjs            # Script setup & migrasi database otomatis
+â”œâ”€â”€ mobile_app/                # Aplikasi Flutter Mobile (Nahkoda & Kru, 38 rute, hardened Android)
+â”œâ”€â”€ public/ui/                 # Aset logo, wordmark, batik, radar, & ikon asli
+â””â”€â”€ src/
+    â”œâ”€â”€ proxy.ts               # Guard sesi halaman/API + CSRF Origin guard
+    â”œâ”€â”€ app/                   # Halaman App Router & API Route Handlers (/api/*, termasuk /api/mobile/*)
+    â”œâ”€â”€ components/            # Komponen UI bersama, peta/ilustrasi SVG, & store klien tersinkron API
+    â””â”€â”€ lib/                   # db.ts, auth.ts, mobile-auth.ts, security.ts, csv.ts, module-client.ts, tipe akun
 ```
 
 ---
@@ -114,11 +152,11 @@ Pastikan `node -v` menampilkan **`v20.x.x`** atau lebih baru.
 Buka terminal di folder tempat Anda menyimpan proyek (misalnya `C:\projects` atau `~/projects`), lalu jalankan:
 
 ```bash
-git clone https://github.com/senji830/oceanic-sails-dashboard.git
-cd oceanic-sails-dashboard
+git clone https://github.com/senji830/oceanic-sails-admin.git
+cd oceanic-sails-admin
 ```
 
-*(Pastikan sekarang terminal berada di dalam folder `oceanic-sails-dashboard` yang berisi file `package.json`.)*
+*(Pastikan sekarang terminal berada di dalam folder `oceanic-sails-admin` yang berisi file `package.json`.)*
 
 ---
 
@@ -206,7 +244,7 @@ npm run db:setup
 Script `scripts/init-db.mjs` akan otomatis:
 - Membuat database `oceanic_sails_admin` jika belum ada.
 - Memperbarui struktur tabel `admins` (`role` ENUM 4 peran + kolom `email`) pada database lama sebelum migrasi.
-- Membuat seluruh **23 tabel** dari `database/oceanic_sails_admin.sql`.
+- Membuat seluruh **24 tabel** dari `database/oceanic_sails_admin.sql`.
 - Memastikan seluruh kolom profil lengkap pada `crew_accounts` tersedia.
 - Mengisi data awal (seed), termasuk 5 akun admin/operator default.
 
@@ -214,8 +252,8 @@ Script `scripts/init-db.mjs` akan otomatis:
 
 1. Dari Laragon, klik tombol **Database** (membuka HeidiSQL) atau buka phpMyAdmin di browser (`http://localhost/phpmyadmin`).
 2. Buat database baru bernama **`oceanic_sails_admin`** dengan collation `utf8mb4_unicode_ci`.
-3. Pilih database tersebut, lalu jalankan/impor file **`database/oceanic_sails_admin.sql`** *(skema kanonik lengkap 23 tabel + seed awal)*.
-4. Pastikan ke-23 tabel muncul (12 tabel inti + 11 tabel modul: `app_settings`, `master_vessels`, `master_buoys`, `fuel_requests`, `fuel_reimburse_recap`, `permit_records`, `catch_report_records`, `voyage_schedules`, `sos_incidents`, `capital_expenses`, `module_state_store`).
+3. Pilih database tersebut, lalu jalankan/impor file **`database/oceanic_sails_admin.sql`** *(skema kanonik lengkap 24 tabel + seed awal)*.
+4. Pastikan ke-24 tabel muncul (12 tabel inti + `crew_sessions` + 11 tabel modul: `app_settings`, `master_vessels`, `master_buoys`, `fuel_requests`, `fuel_reimburse_recap`, `permit_records`, `catch_report_records`, `voyage_schedules`, `sos_incidents`, `capital_expenses`, `module_state_store`).
 
 ---
 
@@ -262,7 +300,7 @@ npm run start
 - [ ] `npm install` selesai tanpa error
 - [ ] File `.env.local` sudah ada dan sesuai konfigurasi MySQL lokal
 - [ ] Layanan MySQL di Laragon aktif di port `3306`
-- [ ] Database `oceanic_sails_admin` berisi **23 tabel**
+- [ ] Database `oceanic_sails_admin` berisi **24 tabel**
 - [ ] `http://localhost:3000/api/health` mengembalikan `{"ok":true,...}`
 - [ ] Bisa login ke `http://localhost:3000/login` dengan `ADM-001` / `admin123` dan masuk ke `/dashboard`
 
@@ -276,7 +314,7 @@ npm run start
 | `npm run build` | Memeriksa TypeScript & membuat build produksi optimal |
 | `npm run start` | Menjalankan server produksi (setelah `npm run build`) |
 | `npm run lint` | Menjalankan pemeriksaan ESLint di seluruh kode |
-| `npm run db:setup` | Membuat database, 23 tabel, migrasi kolom, dan seed data awal otomatis |
+| `npm run db:setup` | Membuat database, 24 tabel, migrasi kolom, dan seed data awal otomatis |
 
 ---
 

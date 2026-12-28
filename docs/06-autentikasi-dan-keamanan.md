@@ -74,7 +74,8 @@ Sejak 2026-12-18, akses tanpa login sudah diblokir di dua lapis:
 
 1. **`src/proxy.ts` (Proxy Next.js 16, Node.js runtime)** berjalan untuk semua request kecuali `_next/`, `ui/`, `favicon.ico`, dan berkas gambar/ikon:
    - Membaca cookie `os_session`, lalu memvalidasi token ke database lewat `getAdminBySessionToken(token)` (`admin_sessions.expires_at > NOW()` dan `admins.is_active = 1`).
-   - Path publik (`PUBLIC_PATHS`): `/`, `/login`, `/api/health`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`.
+   - Path publik (`PUBLIC_PATHS`): `/`, `/login`, `/api/health`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, `/api/mobile/auth/login`, `/api/mobile/auth/logout`.
+   - Path `/api/mobile/*` melewati pemeriksaan cookie sesi admin di proxy (tetapi tetap melewati pemeriksaan CSRF `Origin` untuk metode mutasi) karena masing-masing handler mobile memverifikasi Bearer token di `crew_sessions`.
    - Belum login valid: halaman -> `307` redirect ke `/login`; path `/api/*` -> `401` JSON `{ ok: false, error: "Tidak terautentikasi. Silakan login terlebih dahulu." }`. Cookie yang tidak valid dihapus.
    - Sudah login valid dan membuka `/` atau `/login` -> redirect ke `/dashboard`.
    - Jika database gagal dihubungi saat validasi: request halaman dengan cookie tetap dilanjutkan (tidak menendang pengguna yang sudah login ke `/login` saat refresh), sedangkan request API dibalas `503` JSON `{ ok: false, error: "Database tidak dapat dihubungi. Sesi belum dapat diverifikasi." }` sampai database pulih. Guard di Route Handler tetap menjadi lapis validasi data.
@@ -107,12 +108,34 @@ Sejak 2026-12-27, seluruh lapisan backend, ekspor data, dan header HTTP telah di
    - Header tambahan untuk seluruh rute: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`, `X-DNS-Prefetch-Control: off`, `Cross-Origin-Opener-Policy: same-origin`, dan `Strict-Transport-Security` (produksi).
    - Header khusus `/api/*`: `Cache-Control: no-store, no-cache, must-revalidate, private`.
 
+## Autentikasi Mobile Awak (`/api/mobile/*`) & Hardening Android
+
+Aplikasi mobile Flutter (`mobile_app/`) mendukung sinkronisasi langsung memakai **ID Nahkoda / Kru** (mis. `555-001` atau `333-001`) tanpa membutuhkan akun admin. Implementasi backend berada di `src/lib/mobile-auth.ts` dan `src/app/api/mobile/*`.
+
+### Lapisan Keamanan Backend Mobile
+
+- **Penyimpanan token ter-hash (`crew_sessions`)**: token sesi acak 32 byte (`64` karakter hex) dikembalikan ke klien hanya saat login; database hanya menyimpan digest **`SHA-256`** pada kolom `token_hash`. Sesi kedaluwarsa otomatis dibersihkan saat login baru (`12 jam` standar, `14 hari` jika `rememberMe = true`).
+- **Verifikasi sandi & anti brute-force**: `POST /api/mobile/auth/login` memverifikasi `crew_accounts.pin_hash` dengan `verifySecret` (`scryptSync` + `timingSafeEqual`). Percobaan gagal dibatasi `5` kali per `15 menit` per kombinasi `accountCode + IP` (mengembalikan `429` dengan header `Retry-After`). Catatan: limiter in-memory berlaku per instance Node; untuk skala serverless multi-instance disarankan limiter terdistribusi (mis. Upstash Redis / WAF).
+- **Ganti kata sandi (`POST /api/mobile/auth/change-password`)**: wajib Bearer token valid, memverifikasi PIN/sandi lama, mewajibkan sandi baru minimal `8` karakter dengan kombinasi huruf dan angka serta berbeda dari sandi lama, menghapus `initial_password_plain`, menandai `password_changed = 1`, dan mencabut seluruh sesi perangkat lain (`revokeOtherCrewSessions`).
+- **Isolasi RBAC & scoping per kapal (`GET`/`POST /api/mobile/sync`)**:
+  - `GET` membatasi data operasional (`permit_records`, `voyage_schedules`, `catch_report_records`, `fuel_requests`, `sos_incidents`) strictly pada `crew.vesselName` (selain `master_buoys` yang bersifat umum).
+  - `POST` memvalidasi `action` via enum whitelist (`sos`, `permit_submit`, `catch_report_submit`, `fuel_refill`, `schedule_confirm`). Aksi `permit_submit` dan `catch_report_submit` hanya diizinkan untuk peran `Nahkoda` (`403` untuk `Kru`).
+  - Status awal dikunci di server sehingga akun mobile tidak bisa memverifikasi/menyetujui sendiri (`permit_submit` -> `'Menunggu'`, `catch_report_submit` -> `'Perlu verifikasi'`, `fuel_refill` -> `'Menunggu verifikasi'`).
+- **Logout (`POST /api/mobile/auth/logout`)**: mencabut hash token terkait dari `crew_sessions`.
+
+### Hardening Aplikasi Flutter Android (`mobile_app/android/`)
+
+- **Hardware-backed token vault**: `MainActivity.kt` menyediakan `MethodChannel("id.oceanicsails.security/keystore")` yang mengenkripsi dan mendekripsi token menggunakan `AndroidKeyStore` **AES-256-GCM** (`AES/GCM/NoPadding`) sebelum disimpan di `SharedPreferences` privat (`os_secure_vault`), diakses dari Dart melalui `mobile_app/lib/data/secure_token_store.dart`.
+- **HTTPS/TLS wajib**: `android:usesCleartextTraffic="false"` dan `res/xml/network_security_config.xml` memblokir trafik HTTP plaintext secara global (pengecualian khusus pengujian lokal: `localhost`, `127.0.0.1`, `10.0.2.2`). `dashboard_api_service.dart` juga memvalidasi URL endpoint dengan `isSecureEndpoint`.
+- **Pembatasan backup & izin minimal**: `android:allowBackup="false"`, `android:fullBackupContent="false"`, dan hanya meminta izin `android.permission.INTERNET` di `AndroidManifest.xml`.
+- **Obfuscation & R8**: build release Android mengaktifkan R8 (`isMinifyEnabled = true`, `isShrinkResources = true`) serta flag `--obfuscate --split-debug-info=build/symbols`. Catatan: build sideload lokal masih memakai debug signing key; gunakan release keystore khusus sebelum distribusi Play Store.
+
 ## Catatan Keamanan (Kondisi Saat Ini)
 
 | Area | Kondisi sekarang | Risiko / rekomendasi |
 | --- | --- | --- |
 | Proteksi rute halaman | Aktif via `src/proxy.ts`; halaman admin redirect ke `/login` bila belum login; pengguna login diarahkan dari `/login` ke `/dashboard` | Pertahankan daftar `PUBLIC_PATHS` saat menambah rute publik |
-| Otorisasi API | `/api/accounts*`, `/api/dashboard`, `/api/settings`, dan `/api/modules/[module]` memerlukan sesi valid (guard proxy + `getAuthenticatedAdmin()`) | Endpoint publik sengaja: `/api/health`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me` |
+| Otorisasi API | `/api/accounts*`, `/api/dashboard`, `/api/settings`, dan `/api/modules/[module]` memerlukan sesi admin valid (proxy + `getAuthenticatedAdmin()`); `/api/mobile/auth/change-password` dan `/api/mobile/sync` memerlukan Bearer token awak valid (`getAuthenticatedCrew()`) | Endpoint publik sengaja: `/api/health`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, `/api/mobile/auth/login`, `/api/mobile/auth/logout` |
 | Validasi input sisi server | Aktif di seluruh Route Handler melalui `src/lib/security.ts` (batas ukuran payload, anti-prototype-pollution, whitelist enum/key, validasi ID & email) | Pertahankan penggunaan helper `src/lib/security.ts` di setiap endpoint baru |
 | SQL injection | 100% query memakai prepared statement `?` (`db.execute`) dan peta query statis (0 interpolasi string SQL) | Pertahankan pola ini; jangan pernah interpolasi input ke SQL |
 | XSS & CSP | Output escaping React + 0 dangerous DOM sink + validasi URL gambar (`assertSafeImageUrl`) + CSP & HTTP security headers di `next.config.ts` | Evaluasi migrasi `script-src` berbasis nonce bila kebutuhan keamanan semakin tinggi |
@@ -120,7 +143,7 @@ Sejak 2026-12-27, seluruh lapisan backend, ekspor data, dan header HTTP telah di
 | CSRF | Cookie `SameSite=Lax` + pemeriksaan header `Origin` same-origin untuk seluruh mutasi `/api/*` di `src/proxy.ts` (`403`) | Pastikan seluruh form/fetch mutasi tetap dikirim dari origin yang sama |
 | CSV Formula Injection | Seluruh 10 titik ekspor CSV memakai `buildSafeCsv` (`src/lib/csv.ts`) | Wajib pakai `buildSafeCsv` untuk setiap fitur ekspor CSV baru |
 | Peran (RBAC) | `role` admin disimpan tetapi belum dipakai untuk otorisasi granular di API | Terapkan pembatasan `Super Admin` vs `Operator` di API bila dibutuhkan |
-| Rate limiting login | Belum ada rate limiter terdistribusi | Pertimbangkan pembatasan percobaan login (mis. Upstash/Vercel WAF) |
+| Rate limiting login | Mobile crew login sudah memiliki in-memory limiter (`5` gagal / `15 menit` per `accountCode + IP`); login admin belum dibatasi | Tambahkan rate limiter terdistribusi (mis. Upstash/Vercel WAF) untuk kedua login pada produksi multi-instance |
 | Kata sandi awal kru | `initial_password_plain` disimpan plaintext di `crew_accounts` agar bisa ditampilkan admin | Pertimbangkan enkripsi atau tampilkan hanya satu kali saat pembuatan akun |
 | `secure` cookie | Aktif saat `NODE_ENV=production` + HSTS aktif di produksi | Pastikan akses produksi selalu melalui HTTPS |
 | Sesi kedaluwarsa | Query sudah memfilter `expires_at > NOW()`; belum ada cron cleanup baris lama | Tambahkan cleanup berkala pada `admin_sessions` |

@@ -35,8 +35,8 @@ DB_NAME=oceanic_sails_admin
 
 1. Buka Laragon -> **Start All** (pastikan MySQL aktif).
 2. Pilih salah satu:
-   - **Otomatis (disarankan)**: `npm run db:setup` menjalankan `scripts/init-db.mjs` (upgrade `admins` bila DB lama, eksekusi `database/oceanic_sails_admin.sql` 23 tabel, pastikan kolom `crew_accounts`, seed profil & 5 akun admin/operator).
-   - **Manual**: impor `database/oceanic_sails_admin.sql` di HeidiSQL/phpMyAdmin untuk skema lengkap 23 tabel + seed awal.
+   - **Otomatis (disarankan)**: `npm run db:setup` menjalankan `scripts/init-db.mjs` (upgrade `admins` bila DB lama, eksekusi `database/oceanic_sails_admin.sql` 24 tabel termasuk `crew_sessions`, pastikan kolom `crew_accounts`, seed profil & 5 akun admin/operator).
+   - **Manual**: impor `database/oceanic_sails_admin.sql` di HeidiSQL/phpMyAdmin untuk skema lengkap 24 tabel + seed awal.
 3. Verifikasi: jalankan aplikasi lalu buka `http://localhost:3000/api/health`; harus mengembalikan `{"ok":true,"database":"oceanic_sails_admin","version":"8.4.3"}`.
 
 Di Windows PowerShell, bila `npm.ps1` terblokir execution policy:
@@ -121,7 +121,7 @@ cloudflared tunnel --url http://localhost:3000 --no-autoupdate
 
 Aplikasi ini dapat di-deploy ke **Vercel**, tetapi Vercel tidak dapat mengakses MySQL Laragon lokal (`127.0.0.1:3306`). Gunakan database **MySQL cloud** (misalnya TiDB Cloud Serverless, Aiven for MySQL, atau Railway MySQL):
 
-1. Buat database MySQL cloud dan impor `database/oceanic_sails_admin.sql` (23 tabel + seed). Alternatifnya, jalankan `npm run db:setup` dengan environment cloud (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, dan `DB_SSL=true`).
+1. Buat database MySQL cloud dan impor `database/oceanic_sails_admin.sql` (24 tabel + seed). Alternatifnya, jalankan `npm run db:setup` dengan environment cloud (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, dan `DB_SSL=true`).
 2. Di **Vercel Dashboard -> Project -> Settings -> Environment Variables**, tambahkan:
    - `DB_HOST`
    - `DB_PORT` (umumnya `4000` untuk TiDB Cloud atau `3306`/port layanan)
@@ -132,6 +132,26 @@ Aplikasi ini dapat di-deploy ke **Vercel**, tetapi Vercel tidak dapat mengakses 
    - `DB_POOL_LIMIT` (opsional, default otomatis `5` di Vercel)
 3. Redeploy proyek setelah environment variable disimpan.
 4. Verifikasi endpoint `https://<domain-vercel>/api/health` mengembalikan `{"ok":true,...}`, lalu login dan segera ganti kata sandi default `admin123` bila URL dibagikan publik.
+
+## Aplikasi Mobile Flutter (`mobile_app/`)
+
+```bash
+cd mobile_app
+flutter pub get
+flutter analyze
+flutter test
+
+# Build release APK ter-obfuscate (arm64)
+flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=build/symbols
+
+# Install ke HP Android (USB debugging aktif)
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+- Akun seed demo mobile: `555-001` (Nahkoda, `KM Samudra Jaya`) dan `333-001` (Kru, `KM Samudra Jaya`) dengan PIN awal `123456` (ganti segera lewat `/ganti-kata-sandi`).
+- Endpoint `/api/mobile/*` wajib ikut di-deploy ke server produksi Vercel (`oceanic-sails-dashboard.vercel.app`) agar HP bisa sinkronisasi langsung tanpa akun admin.
+- Build sideload lokal masih memakai *debug signing key*; gunakan *release keystore* khusus sebelum distribusi Play Store dan tambahkan rate limiter terdistribusi (mis. Upstash Redis / WAF) untuk skala serverless multi-instance.
+- Lihat panduan lengkap di `mobile_app/README.md`.
 
 ## Kualitas Kode
 

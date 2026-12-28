@@ -29,7 +29,7 @@ Aplikasi ini membantu admin pelabuhan untuk:
 | `Admin Pelabuhan` | Tabel `admins` | Login ke panel (`admin`), akses semua halaman |
 | `Operator Dermaga` | Tabel `admins` | Login ke panel (`OPR-02`), kelola operasional dermaga & panel |
 | `Petugas TPI & Keuangan` | Tabel `admins` | Login ke panel (`OPR-03`), kelola TPI/keuangan & panel |
-| `Nahkoda` / `Kru` | Tabel `crew_accounts` | Belum memiliki alur login sendiri; datanya dikelola admin |
+| `Nahkoda` / `Kru` | Tabel `crew_accounts` | Login mobile Flutter (`mobile_app/`) via ID Akun + PIN (`/api/mobile/auth/login`) dan sinkronisasi data terisolasi per kapal (`/api/mobile/sync`) |
 
 > Catatan: pembedaan hak akses antar 4 peran di tabel `admins` belum diterapkan sebagai guard RBAC di level rute maupun API. Seluruh akun admin/operator saat ini dapat mengakses menu yang sama.
 
@@ -52,6 +52,7 @@ Aplikasi ini membantu admin pelabuhan untuk:
 | Data Kapal | `/data-kapal`, `/tambah`, `/[id]`, `/[id]/edit` | MySQL penuh (`master_vessels`) via `/api/modules/vessels` (termasuk foto unggahan) |
 | Mercusuar Apung | `/mercusuar-apung`, `/tambah`, `/[id]`, `/[id]/edit` | MySQL penuh (`master_buoys`) via `/api/modules/buoys` |
 | Pengaturan Sistem | `/pengaturan`, `/perangkat`, `/satelit`, `/cuaca` | MySQL penuh (`app_settings`, `admins`) via `/api/settings` |
+| Aplikasi Mobile (Flutter) | `mobile_app/` (38 rute: `/koneksi-admin`, `/ganti-kata-sandi`, dll.) | MySQL via `/api/mobile/auth/*` & `/api/mobile/sync` (token `SHA-256` di `crew_sessions`, RBAC & scoping kapal) |
 
 ## Status Implementasi
 

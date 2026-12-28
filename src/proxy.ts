@@ -11,7 +11,13 @@ const PUBLIC_PATHS = new Set([
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/me",
+  "/api/mobile/auth/login",
+  "/api/mobile/auth/logout",
 ]);
+
+function isCrewApiPath(pathname: string): boolean {
+  return pathname.startsWith("/api/mobile/");
+}
 
 const MUTATING_METHODS = new Set(["POST", "PATCH", "PUT", "DELETE"]);
 
@@ -77,6 +83,12 @@ export async function proxy(request: NextRequest) {
 
   // Endpoint publik (health & auth) tetap dapat diakses tanpa sesi.
   if (PUBLIC_PATHS.has(pathname)) {
+    return NextResponse.next();
+  }
+
+  // Endpoint mobile crew diverifikasi dengan Bearer token SHA-256 di masing-masing handler,
+  // sehingga tidak membutuhkan cookie sesi admin (RBAC terpisah).
+  if (isCrewApiPath(pathname)) {
     return NextResponse.next();
   }
 

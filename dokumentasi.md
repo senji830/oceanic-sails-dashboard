@@ -13,7 +13,8 @@
 | Styling | Tailwind CSS `4.3.3` (`@tailwindcss/turbopack`) |
 | Database | MySQL `8.4.3` (Laragon) |
 | Driver Database | `mysql2` (`mysql2/promise` connection pool) |
-| Autentikasi | Node `crypto.scryptSync` (salted hash) + sesi database (`admin_sessions`) + cookie `httpOnly` (`os_session`) |
+| Autentikasi | Admin: `crypto.scryptSync` + `admin_sessions` + cookie `httpOnly` (`os_session`); Mobile Awak: Bearer token `SHA-256` di `crew_sessions` (`/api/mobile/*`) |
+| Aplikasi Mobile | Flutter `3.47.5` / Dart `3.13.4` (`mobile_app/`, 38 rute, `AndroidKeyStore` AES-256-GCM, R8 + `--obfuscate`) |
 
 ---
 
@@ -43,7 +44,7 @@
    ```bash
    npm run db:setup
    ```
-   Perintah ini menjalankan `scripts/init-db.mjs` untuk membuat database `oceanic_sails_admin`, seluruh **23 tabel**, migrasi kolom profil lengkap, upgrade tabel `admins` (4 peran + email), dan data seed awal (5 akun admin/operator). Anda juga dapat mengimpor file `database/oceanic_sails_admin.sql` secara manual melalui HeidiSQL atau phpMyAdmin di Laragon.
+   Perintah ini menjalankan `scripts/init-db.mjs` untuk membuat database `oceanic_sails_admin`, seluruh **24 tabel** (termasuk `crew_sessions`), migrasi kolom profil lengkap, upgrade tabel `admins` (4 peran + email), dan data seed awal (5 akun admin/operator). Anda juga dapat mengimpor file `database/oceanic_sails_admin.sql` secara manual melalui HeidiSQL atau phpMyAdmin di Laragon.
 5. **Jalankan server pengembangan:**
    ```bash
    npm run dev
@@ -80,9 +81,10 @@ Kata sandi admin disimpan dalam bentuk hash `scrypt` bergaram (*salted hash*) di
 ```text
 .
 ├── database/
-│   └── oceanic_sails_admin.sql      # Skema SQL lengkap (23 tabel) & data seed awal
+│   └── oceanic_sails_admin.sql      # Skema SQL lengkap (24 tabel) & data seed awal
 ├── scripts/
 │   └── init-db.mjs                  # Script Node untuk inisialisasi & migrasi DB Laragon
+├── mobile_app/                      # Aplikasi Mobile Flutter Oceanic Sails (38 rute, hardened Android)
 ├── public/ui/                       # Aset logo, wordmark, batik, radar, dan ikon asli
 ├── src/
 │   ├── app/
@@ -155,6 +157,9 @@ Kata sandi admin disimpan dalam bentuk hash `scrypt` bergaram (*salted hash*) di
 │   │       ├── accounts/
 │   │       │   ├── route.ts         # GET daftar akun + nextCodes, POST buat akun baru
 │   │       │   └── [id]/route.ts    # GET detail lengkap, PATCH edit/reset/email/status, DELETE
+│   │       ├── mobile/
+│   │       │   ├── auth/            # login, logout, change-password (Bearer token SHA-256)
+│   │       │   └── sync/route.ts    # GET/POST sinkronisasi kapal terisolasi RBAC awak
 │   │       └── dashboard/route.ts   # GET data dashboard & PATCH verifikasi izin/tangkapan/BBM
 │   ├── components/
 │   │   ├── admin-shell.tsx          # Layout sidebar kiri (208px), topbar (52px), dan tombol Keluar
@@ -176,6 +181,10 @@ Kata sandi admin disimpan dalam bentuk hash `scrypt` bergaram (*salted hash*) di
 │   └── lib/
 │       ├── db.ts                    # Pool koneksi mysql2/promise + helper query & log aktivitas
 │       ├── auth.ts                  # Hash/verifikasi scrypt & manajemen sesi admin
+│       ├── mobile-auth.ts           # Sesi Bearer SHA-256, rate limit, & guard RBAC awak mobile
+│       ├── security.ts              # Validasi input server, anti-prototype-pollution, anti-XSS/SSRF
+│       ├── csv.ts                   # Pembangun CSV aman (anti CSV Formula Injection)
+│       ├── module-client.ts         # Helper klien untuk /api/modules/[module]
 │       └── account-types.ts         # Tipe data akun, generator kata sandi, & perhitungan kelengkapan data
 ├── .env.example                     # Template konfigurasi koneksi MySQL
 ├── .env.local                       # Konfigurasi lokal aktif (tidak di-commit ke Git)
@@ -253,27 +262,28 @@ Kata sandi admin disimpan dalam bentuk hash `scrypt` bergaram (*salted hash*) di
 | --- | --- | --- |
 | 1 | `admins` | Data akun admin pelabuhan & hash kata sandi `scrypt` |
 | 2 | `admin_sessions` | Token sesi login admin yang aktif dan waktu kedaluwarsa |
-| 3 | `vessels` | Data master kapal, status pelayaran, dan koordinat radar |
-| 4 | `crew_accounts` | Data lengkap akun Nahkoda & Kru (KTP, kontak darurat, penugasan, keamanan) |
-| 5 | `account_documents` | Daftar dokumen & sertifikat per akun (nomor, masa berlaku, file, status) |
-| 6 | `account_voyages` | Riwayat pelayaran per akun (tanggal berangkat, durasi, tangkapan, status) |
-| 7 | `account_activity_logs` | Riwayat aktivitas khusus per akun (login, reset sandi, kirim email, dll.) |
-| 8 | `buoys` | Data 5 unit Mercusuar Apung (`MA-01` sampai `MA-05`) dan kekuatan sinyal |
-| 9 | `sailing_permits` | Antrean izin berlayar kapal yang menunggu peninjauan/persetujuan |
-| 10 | `catch_reports` | Laporan tangkapan masuk dari kapal |
-| 11 | `fuel_refills` | Catatan pengisian BBM di pelabuhan lain untuk diverifikasi |
-| 12 | `activity_logs` | Log aktivitas global sistem dan tindakan admin di Dashboard |
-| 13 | `app_settings` | Konfigurasi key-value JSON `/pengaturan` & 3 sub-halaman integrasi |
-| 14 | `master_vessels` | Data lengkap Data Kapal (`payload_json` + indeks status) |
-| 15 | `master_buoys` | Data lengkap Mercusuar Apung (`payload_json` + zona/status) |
-| 16 | `fuel_requests` | Data lengkap pengajuan & verifikasi Isi BBM |
-| 17 | `fuel_reimburse_recap` | Rekap reimburse BBM per kapal |
-| 18 | `permit_records` | Rekam lengkap pengajuan Izin Berlayar |
-| 19 | `catch_report_records` | Rekam lengkap Laporan Tangkapan & pajak/retribusi |
-| 20 | `voyage_schedules` | Jadwal pelayaran lengkap (`/manage-pelayaran`) |
-| 21 | `sos_incidents` | Rekam insiden SOS & penanganan (`/sos-insiden`) |
-| 22 | `capital_expenses` | Catatan pengeluaran Modal Operasional (`/modal-operasional`) |
-| 23 | `module_state_store` | State JSON lintas modul (`live-maps`, `analytics`) |
+| 3 | `crew_sessions` | Hash `SHA-256` token Bearer sesi mobile Nahkoda & Kru |
+| 4 | `vessels` | Data master kapal, status pelayaran, dan koordinat radar |
+| 5 | `crew_accounts` | Data lengkap akun Nahkoda & Kru (KTP, kontak darurat, penugasan, keamanan) |
+| 6 | `account_documents` | Daftar dokumen & sertifikat per akun (nomor, masa berlaku, file, status) |
+| 7 | `account_voyages` | Riwayat pelayaran per akun (tanggal berangkat, durasi, tangkapan, status) |
+| 8 | `account_activity_logs` | Riwayat aktivitas khusus per akun (login, reset sandi, kirim email, dll.) |
+| 9 | `buoys` | Data 5 unit Mercusuar Apung (`MA-01` sampai `MA-05`) dan kekuatan sinyal |
+| 10 | `sailing_permits` | Antrean izin berlayar kapal yang menunggu peninjauan/persetujuan |
+| 11 | `catch_reports` | Laporan tangkapan masuk dari kapal |
+| 12 | `fuel_refills` | Catatan pengisian BBM di pelabuhan lain untuk diverifikasi |
+| 13 | `activity_logs` | Log aktivitas global sistem dan tindakan admin di Dashboard |
+| 14 | `app_settings` | Konfigurasi key-value JSON `/pengaturan` & 3 sub-halaman integrasi |
+| 15 | `master_vessels` | Data lengkap Data Kapal (`payload_json` + indeks status) |
+| 16 | `master_buoys` | Data lengkap Mercusuar Apung (`payload_json` + zona/status) |
+| 17 | `fuel_requests` | Data lengkap pengajuan & verifikasi Isi BBM |
+| 18 | `fuel_reimburse_recap` | Rekap reimburse BBM per kapal |
+| 19 | `permit_records` | Rekam lengkap pengajuan Izin Berlayar |
+| 20 | `catch_report_records` | Rekam lengkap Laporan Tangkapan & pajak/retribusi |
+| 21 | `voyage_schedules` | Jadwal pelayaran lengkap (`/manage-pelayaran`) |
+| 22 | `sos_incidents` | Rekam insiden SOS & penanganan (`/sos-insiden`) |
+| 23 | `capital_expenses` | Catatan pengeluaran Modal Operasional (`/modal-operasional`) |
+| 24 | `module_state_store` | State JSON lintas modul (`live-maps`, `analytics`) |
 
 ---
 
@@ -294,14 +304,26 @@ Kata sandi admin disimpan dalam bentuk hash `scrypt` bergaram (*salted hash*) di
 | `PATCH` | `/api/dashboard` | Memperbarui status `permit`, `catch`, atau `fuel` dan mencatat log aktivitas |
 | `GET` / `PATCH` | `/api/settings` | Membaca & menyimpan konfigurasi sistem (`app_settings`) serta upsert operator (`admins`) |
 | `GET` / `POST` / `DELETE` | `/api/modules/[module]` | Persistensi & auto-seed MySQL untuk `vessels`, `buoys`, `fuel`, `permits`, `catch-reports`, `schedules`, `sos`, `capital`, `live-maps`, `analytics` |
+| `POST` | `/api/mobile/auth/login` | Login Nahkoda/Kru via `accountCode` + PIN (rate limit 5 gagal/15 mnt, hash token `SHA-256`) |
+| `POST` | `/api/mobile/auth/logout` | Cabut sesi mobile berdasarkan Bearer token |
+| `POST` | `/api/mobile/auth/change-password` | Ganti sandi/PIN awak (min. 8 karakter huruf+angka, cabut sesi lain) |
+| `GET` / `POST` | `/api/mobile/sync` | Pull & push data operasional khusus kapal awak dengan RBAC terpisah |
 
 ---
 
-## 8. Pemecahan Masalah (Troubleshooting)
+## 8. Aplikasi Mobile Flutter (`mobile_app/`) & Sinkronisasi Awak
+
+- **Rute & fitur**: 38 rute dual-role (**Nahkoda** `555-001` & **Kru** `333-001`, PIN seed `123456`), mencakup Beranda, Cuaca, Live Map, Pelayaran, Kesiapan 18 item, Status Izin & QR Laik Laut, Data Tangkapan 6 Tangki + AI Kru 5 langkah, Pengesahan PIN, Logistik & BBM, Modal Operasional, SOS tahan 3 detik (offline queue & PTT), Notifikasi, Profil, dan **Koneksi Admin** (`/koneksi-admin`).
+- **Sinkronisasi tanpa akun admin**: tab default **ID Nahkoda / Kru** memakai `/api/mobile/*` dengan token Bearer yang hanya disimpan hash **`SHA-256`**-nya di `crew_sessions`. Status `permit_submit` & `catch_report_submit` dikunci server dan hanya diizinkan untuk peran **Nahkoda**.
+- **Hardening Android**: `AndroidKeyStore` **AES-256-GCM** (`MainActivity.kt` + `secure_token_store.dart`), `network_security_config.xml` (HTTPS/TLS wajib), `allowBackup="false"`, izin minimal (`INTERNET`), R8 minify/shrink, serta `--obfuscate --split-debug-info=build/symbols`. Panduan lengkap tersedia di [`mobile_app/README.md`](./mobile_app/README.md).
+
+---
+
+## 9. Pemecahan Masalah (Troubleshooting)
 
 - **Error `ECONNREFUSED 127.0.0.1:3306` saat login atau membuka API:**
   Pastikan aplikasi **Laragon** sudah dibuka dan tombol **Start All** (khususnya layanan MySQL) sudah aktif. Cek juga `http://localhost:3000/api/health`.
 - **Tabel atau kolom baru belum muncul di HeidiSQL/phpMyAdmin:**
-  Jalankan ulang `npm run db:setup` untuk memastikan seluruh 23 tabel dan kolom profil terbaru sudah termigrasi.
+  Jalankan ulang `npm run db:setup` untuk memastikan seluruh 24 tabel dan kolom profil terbaru sudah termigrasi.
 - **Error Execution Policy di PowerShell saat menjalankan `npm`:**
   Jalankan perintah lewat `cmd /c "npm run dev"` atau `cmd /c "npm run build"`.

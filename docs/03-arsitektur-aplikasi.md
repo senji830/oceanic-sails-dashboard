@@ -14,8 +14,13 @@ Next.js 16 App Router
   |
   └── Route Handlers (src/app/api/**/route.ts) -> Server, memanggil connection() untuk GET
         └── src/lib/db.ts (pool mysql2)        -> queryRows / execSql / recordActivity
-        └── src/lib/auth.ts (scrypt + session)
-              └── MySQL 8.4 oceanic_sails_admin (23 tabel)
+        └── src/lib/auth.ts (scrypt + admin_sessions)
+        └── src/lib/mobile-auth.ts (SHA-256 Bearer + crew_sessions)
+              └── MySQL 8.4 oceanic_sails_admin (24 tabel)
+
+Flutter Mobile App (mobile_app/)
+  └── HTTPS + Authorization: Bearer <token> (disimpan via AndroidKeyStore AES-256-GCM)
+        └── /api/mobile/auth/* & /api/mobile/sync -> scoped ke kapal awak (RBAC terpisah)
 ```
 
 ## Lapisan Aplikasi
@@ -29,7 +34,7 @@ Next.js 16 App Router
 | Komponen fitur | `src/components/*.tsx` | Form bersama (`account-form`, `vessel-form`), kanvas peta/radar (`live-maps-canvas`, `sos-dispatch-map`, `schedule-route-map`), aset merek |
 | Dataset UI | `src/components/*-data.ts` | Konstanta data statis + tipe + helper format |
 | Route Handler | `src/app/api/**/route.ts` | Endpoint REST JSON untuk auth, akun, dashboard, settings, modules, health |
-| Library server | `src/lib/db.ts`, `src/lib/auth.ts`, `src/lib/session-store.ts`, `src/lib/api-auth.ts`, `src/lib/security.ts` | Pool MySQL, helper query, hash scrypt, manajemen sesi, guard API, validasi input server & anti-XSS/SSRF |
+| Library server | `src/lib/db.ts`, `src/lib/auth.ts`, `src/lib/mobile-auth.ts`, `src/lib/session-store.ts`, `src/lib/api-auth.ts`, `src/lib/security.ts` | Pool MySQL, helper query, hash scrypt, sesi admin & sesi mobile Bearer `SHA-256`, guard API, validasi input server & anti-XSS/SSRF |
 | Helper klien | `src/lib/module-client.ts`, `src/lib/csv.ts` | Helper browser `/api/modules/[module]` dan pembangun CSV aman (anti formula injection) |
 | Tipe bersama | `src/lib/account-types.ts` | Tipe akun, dokumen default, job title, generator sandi, kelengkapan data |
 | Database | `database/*.sql`, `scripts/init-db.mjs` | Skema, seed, dan skrip inisialisasi |

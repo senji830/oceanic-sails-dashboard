@@ -109,6 +109,17 @@ Dibaca oleh:
 - `src/lib/db.ts` (koneksi pool singleton di `globalThis`, TLS kondisional via `DB_SSL`, dan batas koneksi default `5` saat berjalan di `VERCEL` atau `10` secara lokal).
 - `scripts/init-db.mjs` (membaca `.env.local` manual tanpa library `dotenv`, mendukung `DB_SSL`).
 
+## Aplikasi Mobile (`mobile_app/`)
+
+| Paket / Komponen | Versi / Konfigurasi | Fungsi |
+| --- | --- | --- |
+| Flutter / Dart | `3.47.5` / `3.13.4` | Framework aplikasi mobile (`id.oceanicsails.oceanic_sails_mobile`) |
+| `go_router` | `^18.2.1` | Routing deklaratif 38 layar dengan transisi `oceanicPage` |
+| `qr_flutter` | `^4.1.0` | Pembangkit QR Laik Laut |
+| `http` | `^1.7.0` | Klien HTTP HTTPS-only ke API Next.js |
+| `AndroidKeyStore` | AES-256-GCM (`MainActivity.kt`) | Enkripsi token Bearer tanpa plugin eksternal tambahan |
+| R8 & Dart obfuscate | `isMinifyEnabled`, `isShrinkResources`, `--obfuscate` | Pengecilan & obfuscation build release Android |
+
 ## Yang Tidak Ada dalam Stack
 
 - Tidak ada ORM (Prisma/Drizzle), query builder, atau framework migrasi.

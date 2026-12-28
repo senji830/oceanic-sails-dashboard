@@ -14,9 +14,10 @@
 ├── .env.example                               # Template variabel environment MySQL
 ├── .env.local                                 # Konfigurasi lokal (tidak di-commit)
 ├── database/
-│   └── oceanic_sails_admin.sql                # Skema kanonik 23 tabel + seed awal
+│   └── oceanic_sails_admin.sql                # Skema kanonik 24 tabel + seed awal
 ├── scripts/
 │   └── init-db.mjs                            # Inisialisasi DB, migrasi kolom crew_accounts, seed profil
+├── mobile_app/                                # Aplikasi Flutter Mobile Oceanic Sails (38 rute, ikon adaptif, motion ringan, AndroidKeyStore AES-256-GCM, R8 + obfuscate)
 ├── public/
 │   └── ui/                                    # Aset merek & ilustrasi asli (jangan ditimpa)
 └── src/
@@ -94,6 +95,11 @@
     │       ├── dashboard/route.ts
     │       ├── settings/route.ts
     │       ├── modules/[module]/route.ts
+    │       ├── mobile/
+    │       │   ├── auth/login/route.ts
+    │       │   ├── auth/logout/route.ts
+    │       │   ├── auth/change-password/route.ts
+    │       │   └── sync/route.ts
     │       └── accounts/
     │           ├── route.ts
     │           └── [id]/route.ts
@@ -128,6 +134,7 @@
     └── lib/
         ├── db.ts                              # Pool mysql2, queryRows, execSql, recordActivity
         ├── auth.ts                            # hashSecret, verifySecret, sesi admin, getSessionAdmin
+        ├── mobile-auth.ts                     # crew_sessions SHA-256, rate limit, RBAC guard mobile
         ├── session-store.ts                   # SESSION_COOKIE_NAME, AdminUser, getAdminBySessionToken
         ├── api-auth.ts                        # getAuthenticatedAdmin, unauthorizedResponse (guard API)
         ├── security.ts                        # Validasi input server, anti-prototype-pollution, anti-XSS URL, anti-SSRF
@@ -142,6 +149,7 @@
 | --- | --- | --- |
 | `src/lib/db.ts` | Pool singleton MySQL + helper query | Pool disimpan di `globalThis.__oceanicMysqlPool` saat non-produksi |
 | `src/lib/auth.ts` | Hash/verify scrypt, create/delete session, `getSessionAdmin` | Cookie dibaca via `cookies()` dari `next/headers`; validasi token didelegasikan ke `session-store.ts` |
+| `src/lib/mobile-auth.ts` | Sesi mobile `crew_sessions` (`SHA-256` hash), rate limiter login, `getAuthenticatedCrew` | Auto-create tabel idempoten; terpisah dari sesi admin |
 | `src/lib/session-store.ts` | `SESSION_COOKIE_NAME`, tipe `AdminUser`, `getAdminBySessionToken` | Dipakai bersama oleh `auth.ts` (Route Handler) dan `proxy.ts` (guard global) |
 | `src/lib/api-auth.ts` | `getAuthenticatedAdmin()`, `unauthorizedResponse()` | Guard lapis kedua di Route Handler terproteksi (mengembalikan 401 JSON) |
 | `src/lib/security.ts` | Validasi body JSON, panjang payload, enum, ID aman, email, URL gambar anti-XSS, URL eksternal anti-SSRF | Dipakai oleh seluruh Route Handler mutasi & parameter dinamis |
