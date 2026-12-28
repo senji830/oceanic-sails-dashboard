@@ -148,6 +148,23 @@ class OceanicCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final content = accentLeftColor == null
+        ? Padding(padding: padding, child: child)
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: Stack(
+              children: [
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  left: 0,
+                  child: Container(width: 5, color: accentLeftColor),
+                ),
+                Padding(padding: padding, child: child),
+              ],
+            ),
+          );
+
     final inner = Container(
       decoration: BoxDecoration(
         color: color,
@@ -155,21 +172,7 @@ class OceanicCard extends StatelessWidget {
         border: Border.all(color: borderColor, width: borderWidth),
         boxShadow: OceanicShadows.card,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: Stack(
-          children: [
-            if (accentLeftColor != null)
-              Positioned(
-                top: 0,
-                bottom: 0,
-                left: 0,
-                child: Container(width: 5, color: accentLeftColor),
-              ),
-            Padding(padding: padding, child: child),
-          ],
-        ),
-      ),
+      child: content,
     );
 
     if (onTap == null) return inner;

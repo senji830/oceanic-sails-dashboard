@@ -70,13 +70,11 @@ class _MaritimeMapCanvasState extends State<MaritimeMapCanvas>
                 const DecoratedBox(
                   decoration: BoxDecoration(gradient: OceanicGradients.sea),
                 ),
-                Opacity(
-                  opacity: 0.42,
-                  child: Image.asset(
-                    'assets/ui/Peta.png',
-                    fit: BoxFit.cover,
-                    alignment: Alignment.center,
-                  ),
+                Image.asset(
+                  'assets/ui/Peta.png',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                  opacity: const AlwaysStoppedAnimation(0.42),
                 ),
                 // Soft deep-sea tint so nautical routes, buoys & labels stay crisp.
                 DecoratedBox(

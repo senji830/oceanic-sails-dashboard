@@ -57,11 +57,25 @@ GoRouter createAppRouter() {
         ),
       ),
 
-      // Persistent IndexedStack Shell (Instant tab switching, state preserved)
+      // Persistent IndexedStack Shell (Instant tab switching, zero URI re-parse)
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
+          const branchIndexByPath = {
+            '/beranda': 0,
+            '/pelayaran': 1,
+            '/laporan': 2,
+            '/logistik': 3,
+            '/riwayat': 4,
+            '/akun': 5,
+          };
           return OceanicMobileShell(
             currentPath: state.uri.path,
+            onSelectTab: (path) {
+              final idx = branchIndexByPath[path];
+              if (idx != null) {
+                navigationShell.goBranch(idx);
+              }
+            },
             child: navigationShell,
           );
         },

@@ -12,11 +12,13 @@ class OceanicMobileShell extends StatelessWidget {
     super.key,
     required this.currentPath,
     required this.child,
+    this.onSelectTab,
     this.showSosFab = true,
   });
 
   final String currentPath;
   final Widget child;
+  final ValueChanged<String>? onSelectTab;
   final bool showSosFab;
 
   @override
@@ -50,6 +52,7 @@ class OceanicMobileShell extends StatelessWidget {
             child: _OceanicBottomNavBar(
               currentPath: currentPath,
               isKru: isKru,
+              onSelectTab: onSelectTab,
             ),
           ),
         ],
@@ -62,10 +65,12 @@ class _OceanicBottomNavBar extends StatelessWidget {
   const _OceanicBottomNavBar({
     required this.currentPath,
     required this.isKru,
+    this.onSelectTab,
   });
 
   final String currentPath;
   final bool isKru;
+  final ValueChanged<String>? onSelectTab;
 
   @override
   Widget build(BuildContext context) {
@@ -98,76 +103,85 @@ class _OceanicBottomNavBar extends StatelessWidget {
               border: const Border(top: BorderSide(color: OceanicColors.border)),
               boxShadow: OceanicShadows.nav,
             ),
-            child: SafeArea(
-              top: false,
-              child: Row(
-                children: items.map((item) {
-                  if (item.isCenter) {
-                    return Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 32),
-                        child: Text(
-                          isKru ? item.label : '',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: currentPath == item.path
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: currentPath == item.path
-                                ? OceanicColors.primary
-                                : OceanicColors.textMuted,
+            child: Material(
+              color: Colors.transparent,
+              child: SafeArea(
+                top: false,
+                child: Row(
+                  children: items.map((item) {
+                    if (item.isCenter) {
+                      return Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 32),
+                          child: Text(
+                            isKru ? item.label : '',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: currentPath == item.path
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: currentPath == item.path
+                                  ? OceanicColors.primary
+                                  : OceanicColors.textMuted,
+                            ),
                           ),
+                        ),
+                      );
+                    }
+                    final active = currentPath == item.path;
+                    return Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          if (onSelectTab != null) {
+                            onSelectTab!(item.path);
+                          } else {
+                            context.go(item.path);
+                          }
+                        },
+                        splashColor: OceanicColors.blueSoft.withValues(alpha: 0.7),
+                        highlightColor:
+                            OceanicColors.blueSoft.withValues(alpha: 0.35),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? OceanicColors.blueSoft
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Icon(
+                                active ? item.activeIcon : item.icon,
+                                size: 21,
+                                color: active
+                                    ? OceanicColors.navy
+                                    : OceanicColors.textMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              item.label,
+                              style: TextStyle(
+                                fontSize: 10.2,
+                                fontWeight:
+                                    active ? FontWeight.w700 : FontWeight.w500,
+                                color: active
+                                    ? OceanicColors.navy
+                                    : OceanicColors.textMuted,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );
-                  }
-                  final active = currentPath == item.path;
-                  return Expanded(
-                    child: InkWell(
-                      onTap: () => context.go(item.path),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: active
-                                  ? OceanicColors.blueSoft
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: Icon(
-                              active ? item.activeIcon : item.icon,
-                              size: 21,
-                              color: active
-                                  ? OceanicColors.navy
-                                  : OceanicColors.textMuted,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          AnimatedDefaultTextStyle(
-                            duration: const Duration(milliseconds: 200),
-                            style: TextStyle(
-                              fontSize: 10.2,
-                              fontWeight:
-                                  active ? FontWeight.w700 : FontWeight.w500,
-                              color: active
-                                  ? OceanicColors.navy
-                                  : OceanicColors.textMuted,
-                            ),
-                            child: Text(item.label),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
+                  }).toList(),
+                ),
               ),
             ),
           ),
