@@ -10,8 +10,8 @@ class StaggeredEntrance extends StatefulWidget {
     super.key,
     required this.child,
     this.index = 0,
-    this.duration = const Duration(milliseconds: 260),
-    this.offsetY = 10,
+    this.duration = const Duration(milliseconds: 300),
+    this.offsetY = 12,
   });
 
   final Widget child;
@@ -56,7 +56,7 @@ class _StaggeredEntranceState extends State<StaggeredEntrance>
       _controller.value = 1.0;
       return;
     }
-    final delayMs = (widget.index * 35).clamp(0, 140);
+    final delayMs = (widget.index * 45).clamp(0, 180);
     if (delayMs == 0) {
       _controller.forward();
     } else {
@@ -215,8 +215,8 @@ CustomTransitionPage<void> oceanicPage({
   return CustomTransitionPage<void>(
     key: state.pageKey,
     child: child,
-    transitionDuration: const Duration(milliseconds: 100),
-    reverseTransitionDuration: const Duration(milliseconds: 90),
+    transitionDuration: const Duration(milliseconds: 180),
+    reverseTransitionDuration: const Duration(milliseconds: 150),
     transitionsBuilder: (context, animation, secondaryAnimation, pageChild) {
       if (MediaQuery.disableAnimationsOf(context)) return pageChild;
       final curved = CurvedAnimation(

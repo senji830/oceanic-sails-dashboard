@@ -12,12 +12,11 @@ import 'app_widgets.dart';
 import 'oceanic_motion.dart';
 import 'theme.dart';
 
-/// Zero-latency bottom-tab container.
+/// Zero-latency bottom-tab container with crisp GPU-composited micro-motion.
 ///
 /// Uses a synchronous [ValueNotifier<int>] + pre-built `const` [RepaintBoundary]
 /// tab children inside a single [IndexedStack], driven directly by
-/// [Listener.onPointerDown] (bypassing both Flutter's 100ms TapGestureRecognizer
-/// kPressTimeout and GoRouter's async URI parsing).
+/// [Listener.onPointerDown] (0ms response) and an Edge-to-Edge safe hitbox.
 class OceanicMainTabsScreen extends StatefulWidget {
   const OceanicMainTabsScreen({super.key});
 
@@ -25,7 +24,8 @@ class OceanicMainTabsScreen extends StatefulWidget {
   State<OceanicMainTabsScreen> createState() => _OceanicMainTabsScreenState();
 }
 
-class _OceanicMainTabsScreenState extends State<OceanicMainTabsScreen> {
+class _OceanicMainTabsScreenState extends State<OceanicMainTabsScreen>
+    with SingleTickerProviderStateMixin {
   static const List<Widget> _tabs = [
     RepaintBoundary(child: HomeScreen()),
     RepaintBoundary(child: VoyageScreen()),
@@ -35,15 +35,60 @@ class _OceanicMainTabsScreenState extends State<OceanicMainTabsScreen> {
     RepaintBoundary(child: ProfileScreen()),
   ];
 
+  late final AnimationController _tabMotion;
+  late final Animation<double> _tabFade;
+  late final Animation<Offset> _tabSlide;
+  ValueNotifier<int>? _boundTabNotifier;
   bool _mapPrecached = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabMotion = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 160),
+      value: 1.0,
+    );
+    final curved = CurvedAnimation(
+      parent: _tabMotion,
+      curve: Curves.easeOutCubic,
+    );
+    _tabFade = Tween<double>(begin: 0.45, end: 1.0).animate(curved);
+    _tabSlide = Tween<Offset>(
+      begin: const Offset(0, 0.014),
+      end: Offset.zero,
+    ).animate(curved);
+  }
+
+  void _onTabChanged() {
+    if (!mounted) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _tabMotion.value = 1.0;
+    } else {
+      _tabMotion.forward(from: 0.0);
+    }
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final notifier = AppScope.of(context).mainTabIndex;
+    if (_boundTabNotifier != notifier) {
+      _boundTabNotifier?.removeListener(_onTabChanged);
+      _boundTabNotifier = notifier;
+      notifier.addListener(_onTabChanged);
+    }
     if (!_mapPrecached) {
       _mapPrecached = true;
       precacheImage(const AssetImage('assets/ui/Peta.png'), context);
     }
+  }
+
+  @override
+  void dispose() {
+    _boundTabNotifier?.removeListener(_onTabChanged);
+    _tabMotion.dispose();
+    super.dispose();
   }
 
   @override
@@ -61,14 +106,20 @@ class _OceanicMainTabsScreenState extends State<OceanicMainTabsScreen> {
           Positioned.fill(
             child: Padding(
               padding: EdgeInsets.only(bottom: navTotalHeight),
-              child: ValueListenableBuilder<int>(
-                valueListenable: store.mainTabIndex,
-                builder: (context, activeIndex, _) {
-                  return IndexedStack(
-                    index: activeIndex,
-                    children: _tabs,
-                  );
-                },
+              child: FadeTransition(
+                opacity: _tabFade,
+                child: SlideTransition(
+                  position: _tabSlide,
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: store.mainTabIndex,
+                    builder: (context, activeIndex, _) {
+                      return IndexedStack(
+                        index: activeIndex,
+                        children: _tabs,
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
           ),
@@ -78,7 +129,7 @@ class _OceanicMainTabsScreenState extends State<OceanicMainTabsScreen> {
             child: FloatingSosFab(
               onTap: () => context.push('/sos'),
               showHoldHint: isKru,
-              animatePulse: false,
+              animatePulse: true,
             ),
           ),
           Positioned(
@@ -182,9 +233,11 @@ class _OceanicBottomNavBar extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            curve: Curves.easeOutCubic,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: active ? 14 : 10,
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
@@ -193,17 +246,23 @@ class _OceanicBottomNavBar extends StatelessWidget {
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(99),
                             ),
-                            child: Icon(
-                              active ? item.activeIcon : item.icon,
-                              size: 21,
-                              color: active
-                                  ? OceanicColors.navy
-                                  : OceanicColors.textMuted,
+                            child: AnimatedScale(
+                              scale: active ? 1.08 : 1.0,
+                              duration: const Duration(milliseconds: 160),
+                              curve: Curves.easeOutCubic,
+                              child: Icon(
+                                active ? item.activeIcon : item.icon,
+                                size: 21,
+                                color: active
+                                    ? OceanicColors.navy
+                                    : OceanicColors.textMuted,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            item.label,
+                          AnimatedDefaultTextStyle(
+                            duration: const Duration(milliseconds: 140),
+                            curve: Curves.easeOutCubic,
                             style: TextStyle(
                               fontSize: 10.2,
                               fontWeight:
@@ -212,6 +271,7 @@ class _OceanicBottomNavBar extends StatelessWidget {
                                   ? OceanicColors.navy
                                   : OceanicColors.textMuted,
                             ),
+                            child: Text(item.label),
                           ),
                         ],
                       ),
