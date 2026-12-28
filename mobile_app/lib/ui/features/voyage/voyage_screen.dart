@@ -467,7 +467,7 @@ class _StageStep extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 26,
+            height: 32,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -479,14 +479,24 @@ class _StageStep extends StatelessWidget {
                 ),
                 Container(
                   key: circleKey,
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-                  child: Icon(
-                    icon,
-                    size: done || failed ? 15 : 8,
-                    color:
-                        done || failed ? Colors.white : OceanicColors.textLight,
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: failed ? OceanicColors.redBg : Colors.transparent,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                    child: Icon(
+                      icon,
+                      size: done || failed ? 15 : 8,
+                      color: done || failed
+                          ? Colors.white
+                          : OceanicColors.textLight,
+                    ),
                   ),
                 ),
                 Expanded(

@@ -504,7 +504,7 @@ class _PermitStep extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 30,
+            height: 36,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -516,24 +516,33 @@ class _PermitStep extends StatelessWidget {
                 ),
                 Container(
                   key: circleKey,
-                  width: 30,
-                  height: 30,
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: failed
-                        ? OceanicColors.red
-                        : done
-                            ? OceanicColors.primary
-                            : OceanicColors.borderStrong,
+                    color: failed ? OceanicColors.redBg : Colors.transparent,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    failed
-                        ? Icons.close_rounded
-                        : done
-                            ? Icons.check_rounded
-                            : Icons.hourglass_bottom_rounded,
-                    color: Colors.white,
-                    size: 16,
+                  child: Container(
+                    width: failed ? 28 : 30,
+                    height: failed ? 28 : 30,
+                    decoration: BoxDecoration(
+                      color: failed
+                          ? OceanicColors.red
+                          : done
+                              ? OceanicColors.primary
+                              : OceanicColors.borderStrong,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      failed
+                          ? Icons.close_rounded
+                          : done
+                              ? Icons.check_rounded
+                              : Icons.hourglass_bottom_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
                   ),
                 ),
                 Expanded(
