@@ -50,6 +50,9 @@ class _OceanicMainTabsScreenState extends State<OceanicMainTabsScreen> {
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
     final isKru = store.activeRole == UserRole.kru;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    const navContentHeight = 62.0;
+    final navTotalHeight = navContentHeight + bottomInset;
 
     return Scaffold(
       backgroundColor: OceanicColors.bgBottom,
@@ -57,7 +60,7 @@ class _OceanicMainTabsScreenState extends State<OceanicMainTabsScreen> {
         children: [
           Positioned.fill(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 72),
+              padding: EdgeInsets.only(bottom: navTotalHeight),
               child: ValueListenableBuilder<int>(
                 valueListenable: store.mainTabIndex,
                 builder: (context, activeIndex, _) {
@@ -71,7 +74,7 @@ class _OceanicMainTabsScreenState extends State<OceanicMainTabsScreen> {
           ),
           Positioned(
             right: 16,
-            bottom: 88,
+            bottom: navTotalHeight + 16,
             child: FloatingSosFab(
               onTap: () => context.push('/sos'),
               showHoldHint: isKru,
@@ -88,6 +91,8 @@ class _OceanicMainTabsScreenState extends State<OceanicMainTabsScreen> {
                 return _OceanicBottomNavBar(
                   activeIndex: activeIndex,
                   isKru: isKru,
+                  bottomInset: bottomInset,
+                  navContentHeight: navContentHeight,
                   onSelectIndex: store.selectMainTab,
                 );
               },
@@ -103,11 +108,15 @@ class _OceanicBottomNavBar extends StatelessWidget {
   const _OceanicBottomNavBar({
     required this.activeIndex,
     required this.isKru,
+    required this.bottomInset,
+    required this.navContentHeight,
     required this.onSelectIndex,
   });
 
   final int activeIndex;
   final bool isKru;
+  final double bottomInset;
+  final double navContentHeight;
   final ValueChanged<int> onSelectIndex;
 
   @override
@@ -128,44 +137,48 @@ class _OceanicBottomNavBar extends StatelessWidget {
             _NavItemData(5, 'Akun', Icons.person_outline_rounded, Icons.person_rounded),
           ];
 
+    final barTotalHeight = navContentHeight + bottomInset;
+    const fabOverflowTop = 18.0;
+
     return SizedBox(
-      height: 86,
+      height: barTotalHeight + fabOverflowTop,
       child: Stack(
         alignment: Alignment.bottomCenter,
         clipBehavior: Clip.none,
         children: [
           Container(
-            height: 72,
+            height: barTotalHeight,
             decoration: BoxDecoration(
               color: Colors.white,
               border: const Border(top: BorderSide(color: OceanicColors.border)),
               boxShadow: OceanicShadows.nav,
             ),
-            child: SafeArea(
-              top: false,
-              child: Row(
-                children: items.map((item) {
-                  if (item.isCenter) {
-                    return Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 32),
-                        child: Text(
-                          isKru ? item.label : '',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500,
-                            color: OceanicColors.textMuted,
-                          ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: items.map((item) {
+                if (item.isCenter) {
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 34, bottom: bottomInset),
+                      child: Text(
+                        isKru ? item.label : '',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w500,
+                          color: OceanicColors.textMuted,
                         ),
                       ),
-                    );
-                  }
-                  final active = activeIndex == item.tabIndex;
-                  return Expanded(
-                    child: Listener(
-                      behavior: HitTestBehavior.opaque,
-                      onPointerDown: (_) => onSelectIndex(item.tabIndex),
+                    ),
+                  );
+                }
+                final active = activeIndex == item.tabIndex;
+                return Expanded(
+                  child: Listener(
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: (_) => onSelectIndex(item.tabIndex),
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: bottomInset),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -203,9 +216,9 @@ class _OceanicBottomNavBar extends StatelessWidget {
                         ],
                       ),
                     ),
-                  );
-                }).toList(),
-              ),
+                  ),
+                );
+              }).toList(),
             ),
           ),
           // Elevated center FAB.

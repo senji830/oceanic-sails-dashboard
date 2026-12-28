@@ -66,17 +66,21 @@ class VoyageScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'PELAYARAN BERIKUTNYA',
-                                style: TextStyle(
-                                  color: Color(0xFFCFE0FF),
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.6,
+                              const Expanded(
+                                child: Text(
+                                  'PELAYARAN BERIKUTNYA',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Color(0xFFCFE0FF),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.6,
+                                  ),
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               GestureDetector(
                                 onTap: () => context.push('/pelayaran/jadwal'),
                                 child: Container(
@@ -226,15 +230,19 @@ class VoyageScreen extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              const Text(
-                                'Ceklis Kesiapan',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: OceanicColors.textPrimary,
+                              const Expanded(
+                                child: Text(
+                                  'Ceklis Kesiapan',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: OceanicColors.textPrimary,
+                                  ),
                                 ),
                               ),
-                              const Spacer(),
+                              const SizedBox(width: 8),
                               OceanicPill(
                                 label: '$doneChecklist/18 Item',
                                 backgroundColor: OceanicColors.greenBg,

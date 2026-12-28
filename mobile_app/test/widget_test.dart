@@ -183,4 +183,44 @@ void main() {
     expect(find.text('WPPNRI 573 · Cilacap'), findsOneWidget);
     expect(find.text('MA-02 · Sinyal kuat'), findsOneWidget);
   });
+
+  testWidgets(
+      'Bottom nav stays clickable with Android 15 edge-to-edge 48dp bottom inset',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(393, 895);
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.padding = const FakeViewPadding(top: 40, bottom: 48);
+    tester.view.viewPadding = const FakeViewPadding(top: 40, bottom: 48);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+
+    await tester.pumpWidget(const OceanicSailsApp());
+    await tester.pump(const Duration(milliseconds: 2500));
+    await _settle(tester, 10);
+
+    await tester.tap(find.text('Masuk'));
+    await _settle(tester, 10);
+    await tester.ensureVisible(find.text('Nakhoda\n555-001'));
+    await tester.tap(find.text('Nakhoda\n555-001'));
+    await _settle(tester, 12);
+
+    // Tap directly on the bottom text labels (previously clipped dead zone!).
+    await tester.tap(find.text('Pelayaran').last);
+    await tester.pump();
+    expect(find.text('PELAYARAN BERIKUTNYA'), findsOneWidget);
+
+    await tester.tap(find.text('Laporan').last);
+    await tester.pump();
+    expect(find.text('RINGKASAN LAPORAN PELAYARAN'), findsOneWidget);
+
+    await tester.tap(find.text('Akun').last);
+    await tester.pump();
+    expect(find.text('Profil Saya'), findsOneWidget);
+
+    await tester.tap(find.text('Beranda').last);
+    await tester.pump();
+    expect(find.text('TOTAL TANGKAPAN'), findsOneWidget);
+  });
 }
