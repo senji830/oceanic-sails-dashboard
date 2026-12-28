@@ -287,14 +287,14 @@ class HomeScreen extends StatelessWidget {
                         _QuickAction(
                           icon: Icons.inventory_2_rounded,
                           label: 'Logistik',
-                          onTap: () => context.go('/logistik'),
+                          onTap: () => store.selectMainTab(3),
                         ),
                         const SizedBox(width: 8),
                         _QuickAction(
                           icon: Icons.history_rounded,
                           label: 'Riwayat',
                           badgeCount: store.pendingSyncCount,
-                          onTap: () => context.go('/riwayat'),
+                          onTap: () => store.selectMainTab(4),
                         ),
                         const SizedBox(width: 8),
                         _QuickAction(
@@ -567,7 +567,7 @@ class HomeScreen extends StatelessWidget {
                   title: 'Tangkapan Tangki 4 tersimpan',
                   subtitle: 'Menunggu sinkron · lewat MA-02',
                   time: '19.52',
-                  onTap: () => context.go('/riwayat'),
+                  onTap: () => store.selectMainTab(4),
                 ),
                 _ActivityTile(
                   icon: Icons.document_scanner_rounded,
@@ -585,7 +585,7 @@ class HomeScreen extends StatelessWidget {
                   title: 'Stok BBM & es diperbarui',
                   subtitle: 'Tersinkron ke pelabuhan',
                   time: '18.40',
-                  onTap: () => context.go('/logistik'),
+                  onTap: () => store.selectMainTab(3),
                 ),
               ] else ...[
                 _ActivityTile(

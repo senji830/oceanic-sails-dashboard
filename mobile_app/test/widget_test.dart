@@ -114,9 +114,25 @@ void main() {
     await tester.tap(find.text('Nakhoda\n555-001'));
     await _settle(tester, 12);
 
-    // Navigate to Pelayaran -> Status Izin -> QR Laik Laut
+    // Navigate between ALL bottom tabs in a SINGLE frame (0ms delay, no GoRouter roundtrip).
     await tester.tap(find.text('Pelayaran').last);
-    await _settle(tester, 10);
+    await tester.pump();
+    expect(find.text('PELAYARAN BERIKUTNYA'), findsOneWidget);
+
+    await tester.tap(find.text('Laporan').last);
+    await tester.pump();
+    expect(find.text('RINGKASAN LAPORAN PELAYARAN'), findsOneWidget);
+
+    await tester.tap(find.text('Akun').last);
+    await tester.pump();
+    expect(find.text('Profil Saya'), findsOneWidget);
+
+    await tester.tap(find.text('Beranda').last);
+    await tester.pump();
+    expect(find.text('TOTAL TANGKAPAN'), findsOneWidget);
+
+    await tester.tap(find.text('Pelayaran').last);
+    await tester.pump();
     expect(find.text('PELAYARAN BERIKUTNYA'), findsOneWidget);
 
     // Assert all 4 departure stage step circles lie on the exact same horizontal line.

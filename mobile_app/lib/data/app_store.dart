@@ -37,6 +37,31 @@ class AppStore extends ChangeNotifier {
 
   final DashboardApiClient api;
 
+  static const List<String> mainTabPaths = [
+    '/beranda',
+    '/pelayaran',
+    '/laporan',
+    '/logistik',
+    '/riwayat',
+    '/akun',
+  ];
+
+  /// Dedicated tab notifier so switching bottom tabs NEVER rebuilds AppScope
+  /// or re-runs GoRouter URI parsing.
+  final ValueNotifier<int> mainTabIndex = ValueNotifier<int>(0);
+
+  void selectMainTab(int index) {
+    if (index < 0 || index >= mainTabPaths.length) return;
+    if (mainTabIndex.value != index) {
+      mainTabIndex.value = index;
+    }
+  }
+
+  void selectMainTabByPath(String path) {
+    final idx = mainTabPaths.indexOf(path);
+    if (idx >= 0) selectMainTab(idx);
+  }
+
   bool _isSyncingServer = false;
   bool get isSyncingServer => _isSyncingServer;
   bool get isServerConnected => api.isAuthenticated;
@@ -181,6 +206,7 @@ class AppStore extends ChangeNotifier {
       if (err != null) return err;
       final c = api.connectedCrew;
       if (c != null) {
+        mainTabIndex.value = 0;
         _currentUser = UserAccount(
           id: c.id,
           name: c.name,
@@ -386,6 +412,7 @@ class AppStore extends ChangeNotifier {
       _currentUser = SeedData.demoAccounts.first;
     }
 
+    mainTabIndex.value = 0;
     notifyListeners();
     return null;
   }
@@ -398,6 +425,7 @@ class AppStore extends ChangeNotifier {
           ? SeedData.demoAccounts[0]
           : SeedData.demoAccounts[1];
     }
+    mainTabIndex.value = 0;
     notifyListeners();
   }
 
@@ -406,6 +434,7 @@ class AppStore extends ChangeNotifier {
         ? SeedData.demoAccounts[1]
         : SeedData.demoAccounts[0];
     _currentUser = next;
+    mainTabIndex.value = 0;
     notifyListeners();
   }
 
@@ -418,6 +447,7 @@ class AppStore extends ChangeNotifier {
 
   void logout() {
     _currentUser = null;
+    mainTabIndex.value = 0;
     notifyListeners();
   }
 
@@ -807,6 +837,7 @@ class AppStore extends ChangeNotifier {
 
   @override
   void dispose() {
+    mainTabIndex.dispose();
     api.dispose();
     super.dispose();
   }

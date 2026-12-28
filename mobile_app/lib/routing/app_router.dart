@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../data/app_store.dart';
 import '../ui/core/mobile_shell.dart';
 import '../ui/core/oceanic_motion.dart';
 import '../ui/features/auth/change_password_screen.dart';
@@ -10,24 +11,21 @@ import '../ui/features/catch_tank/catch_summary_screen.dart';
 import '../ui/features/catch_tank/kru_catch_flow_screens.dart';
 import '../ui/features/catch_tank/tank_detail_screen.dart';
 import '../ui/features/finance/finance_screens.dart';
-import '../ui/features/home/home_screen.dart';
 import '../ui/features/logistics/logistics_screens.dart';
 import '../ui/features/map/live_map_screen.dart';
 import '../ui/features/notifications/notifications_screen.dart';
 import '../ui/features/profile/profile_screens.dart';
 import '../ui/features/reports/pin_signing_screen.dart';
 import '../ui/features/reports/report_detail_screen.dart';
-import '../ui/features/reports/reports_list_screen.dart';
 import '../ui/features/settings/admin_connection_screen.dart';
 import '../ui/features/sos/sos_screens.dart';
 import '../ui/features/voyage/permit_status_screen.dart';
 import '../ui/features/voyage/qr_laik_laut_screen.dart';
 import '../ui/features/voyage/readiness_checklist_screen.dart';
 import '../ui/features/voyage/schedule_handover_screen.dart';
-import '../ui/features/voyage/voyage_screen.dart';
 import '../ui/features/weather/weather_screen.dart';
 
-GoRouter createAppRouter() {
+GoRouter createAppRouter(AppStore store) {
   return GoRouter(
     initialLocation: '/splash',
     routes: [
@@ -57,78 +55,47 @@ GoRouter createAppRouter() {
         ),
       ),
 
-      // Persistent IndexedStack Shell (Instant tab switching, zero URI re-parse)
-      StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) {
-          const branchIndexByPath = {
-            '/beranda': 0,
-            '/pelayaran': 1,
-            '/laporan': 2,
-            '/logistik': 3,
-            '/riwayat': 4,
-            '/akun': 5,
-          };
-          return OceanicMobileShell(
-            currentPath: state.uri.path,
-            onSelectTab: (path) {
-              final idx = branchIndexByPath[path];
-              if (idx != null) {
-                navigationShell.goBranch(idx);
-              }
-            },
-            child: navigationShell,
-          );
+      // Zero-latency main tabs screen (synchronous IndexedStack + ValueNotifier)
+      GoRoute(
+        path: '/beranda',
+        pageBuilder: (context, state) => const NoTransitionPage<void>(
+          child: OceanicMainTabsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/pelayaran',
+        redirect: (context, state) {
+          store.selectMainTab(1);
+          return '/beranda';
         },
-        branches: [
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/beranda',
-                builder: (context, state) => const HomeScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/pelayaran',
-                builder: (context, state) => const VoyageScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/laporan',
-                builder: (context, state) => const ReportsListScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/logistik',
-                builder: (context, state) => const LogisticsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/riwayat',
-                builder: (context, state) => const HistoryScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/akun',
-                builder: (context, state) => const ProfileScreen(),
-              ),
-            ],
-          ),
-        ],
+      ),
+      GoRoute(
+        path: '/laporan',
+        redirect: (context, state) {
+          store.selectMainTab(2);
+          return '/beranda';
+        },
+      ),
+      GoRoute(
+        path: '/logistik',
+        redirect: (context, state) {
+          store.selectMainTab(3);
+          return '/beranda';
+        },
+      ),
+      GoRoute(
+        path: '/riwayat',
+        redirect: (context, state) {
+          store.selectMainTab(4);
+          return '/beranda';
+        },
+      ),
+      GoRoute(
+        path: '/akun',
+        redirect: (context, state) {
+          store.selectMainTab(5);
+          return '/beranda';
+        },
       ),
 
       // Admin Dashboard Connection & Sync

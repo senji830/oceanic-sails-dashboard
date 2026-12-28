@@ -124,32 +124,32 @@ class OceanicShadows {
   static List<BoxShadow> get card => const [
         BoxShadow(
           color: Color(0x111F2F6B),
-          blurRadius: 18,
-          offset: Offset(0, 4),
+          blurRadius: 8,
+          offset: Offset(0, 3),
         ),
       ];
 
   static List<BoxShadow> get soft => const [
         BoxShadow(
           color: Color(0x141F2F6B),
-          blurRadius: 10,
+          blurRadius: 6,
           offset: Offset(0, 2),
         ),
       ];
 
   static List<BoxShadow> get button => const [
         BoxShadow(
-          color: Color(0x381F2F6B),
-          blurRadius: 16,
-          offset: Offset(0, 6),
+          color: Color(0x301F2F6B),
+          blurRadius: 10,
+          offset: Offset(0, 4),
         ),
       ];
 
   static List<BoxShadow> get nav => const [
         BoxShadow(
           color: Color(0x140F172A),
-          blurRadius: 18,
-          offset: Offset(0, -4),
+          blurRadius: 8,
+          offset: Offset(0, -3),
         ),
       ];
 }

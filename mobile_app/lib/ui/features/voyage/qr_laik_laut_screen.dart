@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../../app.dart';
 import '../../core/app_widgets.dart';
 import '../../core/theme.dart';
 
@@ -223,7 +224,10 @@ class QrLaikLautScreen extends StatelessWidget {
                       const SizedBox(height: 10),
                       OceanicSecondaryButton(
                         label: 'Kembali ke Beranda',
-                        onPressed: () => context.go('/beranda'),
+                        onPressed: () {
+                          AppScope.of(context).selectMainTab(0);
+                          context.go('/beranda');
+                        },
                       ),
                     ],
                   ),

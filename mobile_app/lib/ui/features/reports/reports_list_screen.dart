@@ -330,21 +330,24 @@ class _ReportsListScreenState extends State<ReportsListScreen> {
                                 ),
                                 const SizedBox(height: 8),
                                 Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      pending
-                                          ? 'Menunggu tanda tangan PIN Nahkoda'
-                                          : 'Disahkan Nahkoda · Tersinkron',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: pending
-                                            ? OceanicColors.amberDark
-                                            : OceanicColors.greenDark,
+                                    Expanded(
+                                      child: Text(
+                                        pending
+                                            ? 'Menunggu tanda tangan PIN Nahkoda'
+                                            : 'Disahkan Nahkoda · Tersinkron',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: pending
+                                              ? OceanicColors.amberDark
+                                              : OceanicColors.greenDark,
+                                        ),
                                       ),
                                     ),
+                                    const SizedBox(width: 8),
                                     Text(
                                       pending ? 'Tinjau →' : 'Detail →',
                                       style: TextStyle(

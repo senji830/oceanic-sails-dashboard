@@ -348,7 +348,10 @@ class ReportLockedScreen extends StatelessWidget {
                 const SizedBox(height: 10),
                 OceanicSecondaryButton(
                   label: 'Ke Beranda',
-                  onPressed: () => context.go('/beranda'),
+                  onPressed: () {
+                    AppScope.of(context).selectMainTab(0);
+                    context.go('/beranda');
+                  },
                 ),
               ],
             ),

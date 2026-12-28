@@ -480,13 +480,59 @@ class FloatingSosFab extends StatelessWidget {
     super.key,
     required this.onTap,
     this.showHoldHint = true,
+    this.animatePulse = true,
   });
 
   final VoidCallback onTap;
   final bool showHoldHint;
+  final bool animatePulse;
 
   @override
   Widget build(BuildContext context) {
+    final badge = Container(
+      width: 46,
+      height: 46,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: OceanicColors.red,
+        border: Border.all(color: Colors.white, width: 2.5),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x44DC2626),
+            blurRadius: 8,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: const Text(
+        'SOS',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+
+    final circle = animatePulse
+        ? OceanicPulseRing(
+            color: OceanicColors.red,
+            size: 58,
+            child: badge,
+          )
+        : Container(
+            width: 56,
+            height: 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: OceanicColors.red.withValues(alpha: 0.14),
+            ),
+            child: badge,
+          );
+
     return OceanicTapScale(
       onTap: onTap,
       pressedScale: 0.92,
@@ -495,36 +541,7 @@ class FloatingSosFab extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            OceanicPulseRing(
-              color: OceanicColors.red,
-              size: 58,
-              child: Container(
-                width: 46,
-                height: 46,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: OceanicColors.red,
-                  border: Border.all(color: Colors.white, width: 2.5),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x55DC2626),
-                      blurRadius: 12,
-                      offset: Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: const Text(
-                  'SOS',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-            ),
+            circle,
             if (showHoldHint) ...[
               const SizedBox(height: 1),
               Container(

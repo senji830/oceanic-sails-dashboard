@@ -29,7 +29,7 @@ class OceanicSailsApp extends StatefulWidget {
 
 class _OceanicSailsAppState extends State<OceanicSailsApp> {
   late final AppStore _store;
-  late final _router = createAppRouter();
+  late final _router = createAppRouter(_store);
 
   @override
   void initState() {
