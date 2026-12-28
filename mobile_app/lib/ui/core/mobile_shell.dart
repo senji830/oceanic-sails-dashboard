@@ -7,7 +7,7 @@ import 'app_widgets.dart';
 import 'oceanic_motion.dart';
 import 'theme.dart';
 
-class OceanicMobileShell extends StatelessWidget {
+class OceanicMobileShell extends StatefulWidget {
   const OceanicMobileShell({
     super.key,
     required this.currentPath,
@@ -22,6 +22,22 @@ class OceanicMobileShell extends StatelessWidget {
   final bool showSosFab;
 
   @override
+  State<OceanicMobileShell> createState() => _OceanicMobileShellState();
+}
+
+class _OceanicMobileShellState extends State<OceanicMobileShell> {
+  bool _mapPrecached = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_mapPrecached) {
+      _mapPrecached = true;
+      precacheImage(const AssetImage('assets/ui/Peta.png'), context);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
     final isKru = store.activeRole == UserRole.kru;
@@ -33,10 +49,10 @@ class OceanicMobileShell extends StatelessWidget {
           Positioned.fill(
             child: Padding(
               padding: const EdgeInsets.only(bottom: 72),
-              child: child,
+              child: widget.child,
             ),
           ),
-          if (showSosFab)
+          if (widget.showSosFab)
             Positioned(
               right: 16,
               bottom: 88,
@@ -50,9 +66,9 @@ class OceanicMobileShell extends StatelessWidget {
             right: 0,
             bottom: 0,
             child: _OceanicBottomNavBar(
-              currentPath: currentPath,
+              currentPath: widget.currentPath,
               isKru: isKru,
-              onSelectTab: onSelectTab,
+              onSelectTab: widget.onSelectTab,
             ),
           ),
         ],
@@ -131,17 +147,15 @@ class _OceanicBottomNavBar extends StatelessWidget {
                     }
                     final active = currentPath == item.path;
                     return Expanded(
-                      child: InkWell(
-                        onTap: () {
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTapDown: (_) {
                           if (onSelectTab != null) {
                             onSelectTab!(item.path);
                           } else {
                             context.go(item.path);
                           }
                         },
-                        splashColor: OceanicColors.blueSoft.withValues(alpha: 0.7),
-                        highlightColor:
-                            OceanicColors.blueSoft.withValues(alpha: 0.35),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [

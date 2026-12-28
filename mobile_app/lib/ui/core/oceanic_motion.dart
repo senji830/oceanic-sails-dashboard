@@ -41,7 +41,7 @@ class _StaggeredEntranceState extends State<StaggeredEntrance>
     );
     _opacity = Tween<double>(begin: 0.0, end: 1.0).animate(curved);
     _slide = Tween<Offset>(
-      begin: Offset(0, widget.offsetY),
+      begin: Offset(0, widget.offsetY / 240.0),
       end: Offset.zero,
     ).animate(curved);
   }
@@ -77,12 +77,8 @@ class _StaggeredEntranceState extends State<StaggeredEntrance>
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: _opacity,
-      child: AnimatedBuilder(
-        animation: _slide,
-        builder: (context, child) => Transform.translate(
-          offset: _slide.value,
-          child: child,
-        ),
+      child: SlideTransition(
+        position: _slide,
         child: widget.child,
       ),
     );
@@ -219,8 +215,8 @@ CustomTransitionPage<void> oceanicPage({
   return CustomTransitionPage<void>(
     key: state.pageKey,
     child: child,
-    transitionDuration: const Duration(milliseconds: 150),
-    reverseTransitionDuration: const Duration(milliseconds: 130),
+    transitionDuration: const Duration(milliseconds: 100),
+    reverseTransitionDuration: const Duration(milliseconds: 90),
     transitionsBuilder: (context, animation, secondaryAnimation, pageChild) {
       if (MediaQuery.disableAnimationsOf(context)) return pageChild;
       final curved = CurvedAnimation(

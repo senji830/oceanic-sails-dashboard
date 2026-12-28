@@ -125,8 +125,8 @@ class _MaritimeMapCanvasState extends State<MaritimeMapCanvas>
 
 Offset _shipPosition(Size size, {required bool docked, required bool isOffline}) {
   if (docked) return Offset(size.width * 0.24, size.height * 0.35);
-  if (isOffline) return Offset(size.width * 0.48, size.height * 0.60);
-  return Offset(size.width * 0.56, size.height * 0.56);
+  if (isOffline) return Offset(size.width * 0.47, size.height * 0.55);
+  return Offset(size.width * 0.55, size.height * 0.51);
 }
 
 class _BuoySpec {
@@ -140,11 +140,11 @@ class _BuoySpec {
 }
 
 const _buoys = [
-  _BuoySpec('MA-01', 0.24, 0.52, true),
-  _BuoySpec('MA-02', 0.72, 0.40, true, primary: true),
-  _BuoySpec('MA-03', 0.88, 0.58, true),
-  _BuoySpec('MA-04', 0.14, 0.76, false),
-  _BuoySpec('MA-05', 0.46, 0.82, true),
+  _BuoySpec('MA-01', 0.24, 0.48, true),
+  _BuoySpec('MA-02', 0.72, 0.38, true, primary: true),
+  _BuoySpec('MA-03', 0.87, 0.50, true),
+  _BuoySpec('MA-04', 0.16, 0.69, false),
+  _BuoySpec('MA-05', 0.44, 0.73, true),
 ];
 
 class _FleetSpec {
@@ -157,8 +157,8 @@ class _FleetSpec {
 }
 
 const _nearbyFleet = [
-  _FleetSpec('KM Bahari 07', 0.32, 0.50, 2.1),
-  _FleetSpec('KM Mutiara', 0.80, 0.62, 1.3),
+  _FleetSpec('KM Bahari 07', 0.34, 0.44, 2.1),
+  _FleetSpec('KM Mutiara', 0.73, 0.59, 1.3),
 ];
 
 class _StaticMaritimeMapPainter extends CustomPainter {
@@ -217,8 +217,8 @@ class _StaticMaritimeMapPainter extends CustomPainter {
     );
 
     // Fishing / wave zones.
-    final zoneBCenter = Offset(size.width * 0.24, size.height * 0.69);
-    final zoneACenter = Offset(size.width * 0.66, size.height * 0.77);
+    final zoneBCenter = Offset(size.width * 0.25, size.height * 0.61);
+    final zoneACenter = Offset(size.width * 0.67, size.height * 0.72);
     _drawDashedOval(
       canvas,
       zoneBCenter,
@@ -258,7 +258,7 @@ class _StaticMaritimeMapPainter extends CustomPainter {
     );
 
     // Range circle around primary buoy MA-02.
-    final buoyPos = Offset(size.width * 0.72, size.height * 0.40);
+    final buoyPos = Offset(size.width * 0.72, size.height * 0.38);
     final rangeRadius = size.width * 0.22;
     canvas.drawCircle(
       buoyPos,
@@ -522,7 +522,7 @@ class _StaticMaritimeMapPainter extends CustomPainter {
 
     // Compact compass rose (top-right inner margin, visible when not under chips).
     if (!showRescueRoute) {
-      final cc = Offset(size.width - 34, size.height * 0.25);
+      final cc = Offset(size.width - 34, size.height * 0.31);
       canvas.drawCircle(
         cc,
         15,
@@ -671,7 +671,7 @@ class _PulseOverlayPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     // Beacon MA-02 ripple.
-    final buoyPos = Offset(size.width * 0.72, size.height * 0.40);
+    final buoyPos = Offset(size.width * 0.72, size.height * 0.38);
     canvas.drawCircle(
       buoyPos,
       15 + pulse * 28,
