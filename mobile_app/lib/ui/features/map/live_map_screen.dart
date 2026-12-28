@@ -5,6 +5,7 @@ import '../../../app.dart';
 import '../../../domain/models/oceanic_models.dart';
 import '../../core/app_widgets.dart';
 import '../../core/maritime_map_canvas.dart';
+import '../../core/oceanic_illustrations.dart';
 import '../../core/theme.dart';
 
 class LiveMapScreen extends StatefulWidget {
@@ -34,11 +35,78 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
     _transformController.value = Matrix4.identity();
   }
 
+  void _showLayersSheet(BuildContext context, MapMode mode, ValueChanged<MapMode> onSelect) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: OceanicColors.borderStrong,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Mode Peta Maritim',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: OceanicColors.navy,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _LayerOption(
+              title: 'Berlayar',
+              subtitle: 'Rute aktif, posisi kapal, dan mercusuar apung',
+              selected: mode == MapMode.berlayar,
+              onTap: () {
+                onSelect(MapMode.berlayar);
+                Navigator.of(ctx).pop();
+              },
+            ),
+            _LayerOption(
+              title: 'Gelombang',
+              subtitle: 'Prakiraan tinggi gelombang per zona & angin',
+              selected: mode == MapMode.gelombang,
+              onTap: () {
+                onSelect(MapMode.gelombang);
+                Navigator.of(ctx).pop();
+              },
+            ),
+            _LayerOption(
+              title: 'Bersandar',
+              subtitle: 'Posisi kapal di Dermaga PPS Cilacap',
+              selected: mode == MapMode.bersandar,
+              onTap: () {
+                onSelect(MapMode.bersandar);
+                Navigator.of(ctx).pop();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
     final isKru = store.activeRole == UserRole.kru;
     final mode = store.mapMode;
+    final isWave = mode == MapMode.gelombang;
     final isOffline = store.offlineMode || isKru;
 
     return Scaffold(
@@ -46,460 +114,543 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Interactive zoom/pan maritime map extending smoothly behind rounded sheet.
+          // Full-bleed interactive maritime map.
           Positioned.fill(
-            bottom: 180,
             child: InteractiveViewer(
               transformationController: _transformController,
               minScale: 0.9,
               maxScale: 2.8,
               child: MaritimeMapCanvas(
                 isOffline: isOffline,
-                showWaveOverlay: mode == MapMode.gelombang,
+                showWaveOverlay: isWave,
                 docked: mode == MapMode.bersandar,
               ),
             ),
           ),
 
-          // Top floating controls.
+          // Top floating card (MA-02) + Layers & Collapse buttons (Images 9, 10, 11).
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: Column(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    children: [
-                      Material(
-                        color: Colors.white.withValues(alpha: 0.95),
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => context.canPop()
-                              ? context.pop()
-                              : context.go('/beranda'),
-                          child: const SizedBox(
-                            width: 40,
-                            height: 40,
-                            child: Icon(
-                              Icons.chevron_left_rounded,
-                              color: OceanicColors.navy,
-                              size: 26,
-                            ),
+                  GestureDetector(
+                    onTap: () => store.setOfflineMode(!store.offlineMode),
+                    child: Container(
+                      width: 212,
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x28091936),
+                            blurRadius: 18,
+                            offset: Offset(0, 6),
                           ),
-                        ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      if (isKru)
-                        const OceanicPill(
-                          label: 'Lihat Saja · Mode Kru',
-                          backgroundColor: Color(0xFF0F2A57),
-                          foregroundColor: Color(0xFFDBEAFE),
-                          borderColor: Color(0xFF60A5FA),
-                        ),
-                      const Spacer(),
-                      GestureDetector(
-                        onTap: () => store.setOfflineMode(!store.offlineMode),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isOffline
-                                ? OceanicColors.amberSoft
-                                : Colors.white.withValues(alpha: 0.95),
-                            borderRadius: BorderRadius.circular(99),
-                            border: Border.all(
-                              color: isOffline
-                                  ? OceanicColors.amberBright
-                                  : OceanicColors.greenBorder,
-                            ),
-                            boxShadow: OceanicShadows.soft,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: isOffline
-                                      ? OceanicColors.amber
-                                      : OceanicColors.green,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                isOffline
-                                    ? 'Di luar jangkauan'
-                                    : 'MA-02 · Sinyal kuat',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: isOffline
-                                      ? OceanicColors.amberDark
-                                      : OceanicColors.greenDark,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  if (!isKru)
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
-                          _MapModeChip(
-                            label: 'Berlayar',
-                            active: mode == MapMode.berlayar,
-                            onTap: () => store.setMapMode(MapMode.berlayar),
-                          ),
-                          const SizedBox(width: 6),
-                          _MapModeChip(
-                            label: 'Gelombang',
-                            active: mode == MapMode.gelombang,
-                            onTap: () => store.setMapMode(MapMode.gelombang),
-                          ),
-                          const SizedBox(width: 6),
-                          _MapModeChip(
-                            label: 'Bersandar',
-                            active: mode == MapMode.bersandar,
-                            onTap: () => store.setMapMode(MapMode.bersandar),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  'MA-02 · Cilacap Selatan',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.2,
+                                    fontWeight: FontWeight.w800,
+                                    color: OceanicColors.textDark,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  isOffline
+                                      ? 'Di luar jangkauan'
+                                      : 'Terhubung · 8 km',
+                                  style: const TextStyle(
+                                    fontSize: 10.2,
+                                    color: OceanicColors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isOffline
+                                        ? OceanicColors.amberBg
+                                        : OceanicColors.greenBg,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(
+                                    isOffline ? 'Sinyal lemah' : 'Sinyal kuat',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isOffline
+                                          ? OceanicColors.amberDark
+                                          : OceanicColors.greenDark,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                           const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color:
-                                  OceanicColors.navyDeep.withValues(alpha: 0.7),
-                              borderRadius: BorderRadius.circular(99),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.2),
-                              ),
-                            ),
-                            child: const Text(
-                              'WPPNRI 573 · Cilacap',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFFDBEAFE),
-                              ),
-                            ),
+                          SignalBarsMeter(
+                            bars: isOffline ? 1 : 4,
+                            color: isOffline
+                                ? OceanicColors.amber
+                                : OceanicColors.green,
+                            barWidth: 4.5,
+                            maxHeight: 19,
                           ),
                         ],
                       ),
                     ),
-                ],
-              ),
-            ),
-          ),
-
-          // Right side zoom & recenter buttons.
-          Positioned(
-            right: 16,
-            bottom: _sheetExpanded ? 410 : 320,
-            child: Column(
-              children: [
-                _MapCircleControl(
-                  icon: Icons.add_rounded,
-                  onTap: () => _zoom(1.2),
-                ),
-                const SizedBox(height: 8),
-                _MapCircleControl(
-                  icon: Icons.remove_rounded,
-                  onTap: () => _zoom(0.85),
-                ),
-                const SizedBox(height: 8),
-                _MapCircleControl(
-                  icon: Icons.my_location_rounded,
-                  onTap: _resetView,
-                ),
-              ],
-            ),
-          ),
-
-          // Bottom draggable info sheet.
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 22),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x30091936),
-                    blurRadius: 24,
-                    offset: Offset(0, -6),
+                  ),
+                  const Spacer(),
+                  _GlassCircleBtn(
+                    icon: Icons.layers_outlined,
+                    onTap: () => _showLayersSheet(
+                      context,
+                      mode,
+                      store.setMapMode,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _GlassCircleBtn(
+                    icon: Icons.close_fullscreen_rounded,
+                    onTap: () => context.canPop()
+                        ? context.pop()
+                        : context.go('/beranda'),
                   ),
                 ],
               ),
-              child: SafeArea(
-                top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () =>
-                          setState(() => _sheetExpanded = !_sheetExpanded),
-                      child: Column(
-                        children: [
-                          Center(
-                            child: Container(
-                              width: 46,
-                              height: 4.5,
-                              decoration: BoxDecoration(
-                                color: OceanicColors.borderStrong,
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
+            ),
+          ),
+
+          // Right-side vertical map controls + SOS FAB (hidden while sheet expanded).
+          if (!_sheetExpanded)
+            Positioned(
+              right: 16,
+              bottom: isWave ? 228 : 238,
+              child: Column(
+                children: [
+                  _GlassCircleBtn(
+                    icon: Icons.add_rounded,
+                    onTap: () => _zoom(1.2),
+                  ),
+                  const SizedBox(height: 10),
+                  _GlassCircleBtn(
+                    icon: Icons.remove_rounded,
+                    onTap: () => _zoom(0.85),
+                  ),
+                  const SizedBox(height: 10),
+                  _GlassCircleBtn(
+                    icon: Icons.gps_fixed_rounded,
+                    onTap: _resetView,
+                  ),
+                  const SizedBox(height: 10),
+                  _GlassCircleBtn(
+                    icon: Icons.cloud_outlined,
+                    filledWhite: isWave,
+                    onTap: () => store.setMapMode(
+                      isWave ? MapMode.berlayar : MapMode.gelombang,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FloatingSosFab(
+                    showHoldHint: false,
+                    onTap: () => context.push('/sos'),
+                  ),
+                ],
+              ),
+            ),
+
+          // Bottom sheet: dark-navy Wave card (Image 11) OR white Berlayar sheet (Images 9 & 10).
+          Positioned(
+            left: isWave ? 16 : 0,
+            right: isWave ? 16 : 0,
+            bottom: isWave ? (18 + MediaQuery.paddingOf(context).bottom) : 0,
+            child: isWave
+                ? _WaveTelemetryBottomCard(
+                    onOpenWeather: () => context.push('/cuaca'),
+                  )
+                : AnimatedContainer(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      12,
+                      20,
+                      20 + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(28)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Color(0x30091936),
+                          blurRadius: 24,
+                          offset: Offset(0, -6),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () =>
+                              setState(() => _sheetExpanded = !_sheetExpanded),
+                          child: Column(
                             children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                              Center(
+                                child: Container(
+                                  width: 44,
+                                  height: 4.5,
+                                  decoration: BoxDecoration(
+                                    color: OceanicColors.borderStrong,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                ),
+                              ),
+                              if (!_sheetExpanded) ...[
+                                const SizedBox(height: 10),
+                                const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Text(
-                                      isKru ? 'Peta Kapal' : 'KM Samudra Jaya',
-                                      style: const TextStyle(
-                                        fontSize: 17.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: OceanicColors.navy,
-                                      ),
+                                    Icon(
+                                      Icons.keyboard_arrow_up_rounded,
+                                      size: 16,
+                                      color: OceanicColors.textSecondary,
                                     ),
+                                    SizedBox(width: 4),
                                     Text(
-                                      isKru
-                                          ? 'KM Samudra Jaya · posisi terakhir 13.05 WIB'
-                                          : mode == MapMode.bersandar
-                                              ? 'Bersandar di Dermaga PPS Cilacap'
-                                              : mode == MapMode.gelombang
-                                                  ? 'Gelombang saat ini 1,2 m · Layak'
-                                                  : 'Nakhoda · Hari ke-2 berlayar',
-                                      style: const TextStyle(
-                                        fontSize: 11.5,
+                                      'Geser ke atas untuk detail kapal',
+                                      style: TextStyle(
+                                        fontSize: 11.2,
+                                        fontWeight: FontWeight.w600,
                                         color: OceanicColors.textSecondary,
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                              OceanicPill(
-                                label: isKru
-                                    ? 'Mode Lihat Saja'
-                                    : mode == MapMode.bersandar
-                                        ? 'Tracking nonaktif'
-                                        : 'Live · Normal',
-                                backgroundColor: isKru
-                                    ? OceanicColors.blueSoft
-                                    : mode == MapMode.bersandar
-                                        ? const Color(0xFFF1F5F9)
-                                        : OceanicColors.greenBg,
-                                foregroundColor: isKru
-                                    ? OceanicColors.primary
-                                    : mode == MapMode.bersandar
-                                        ? OceanicColors.textSecondary
-                                        : OceanicColors.greenDark,
+                              ] else ...[
+                                const SizedBox(height: 14),
+                                Row(
+                                  children: [
+                                    const Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'KM Samudra Jaya',
+                                            style: TextStyle(
+                                              fontSize: 18.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: OceanicColors.navy,
+                                            ),
+                                          ),
+                                          Text(
+                                            'Nahkoda · Hari ke-2 berlayar',
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              color: OceanicColors.textSecondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    OceanicPill(
+                                      label: mode == MapMode.bersandar
+                                          ? 'Bersandar'
+                                          : 'Live · Normal',
+                                      backgroundColor: mode == MapMode.bersandar
+                                          ? const Color(0xFFF1F5F9)
+                                          : OceanicColors.greenBg,
+                                      foregroundColor: mode == MapMode.bersandar
+                                          ? OceanicColors.textSecondary
+                                          : OceanicColors.greenDark,
+                                      dotColor: mode == MapMode.bersandar
+                                          ? OceanicColors.textMuted
+                                          : OceanicColors.green,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (_sheetExpanded) ...[
+                          const SizedBox(height: 14),
+                          VesselTelemetryDiagram(
+                            fuelText: '68%',
+                            iceText: '2,1 ton',
+                            engineText: 'Normal',
+                            signalText: isOffline ? 'Lemah' : 'Kuat',
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: _sheetExpanded
+                              ? const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                )
+                              : EdgeInsets.zero,
+                          decoration: _sheetExpanded
+                              ? BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border:
+                                      Border.all(color: OceanicColors.border),
+                                )
+                              : null,
+                          child: RouteBoatProgressSlider(
+                            progress: mode == MapMode.bersandar ? 0.08 : 0.66,
+                            statusLabel: mode == MapMode.bersandar
+                                ? 'Sabtu, 5 Des · 05.30'
+                                : _sheetExpanded
+                                    ? '66% perjalanan · sisa 19 km'
+                                    : '66% perjalanan',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: BoxDecoration(
+                            color: _sheetExpanded
+                                ? Colors.white
+                                : const Color(0xFFF5F8FD),
+                            borderRadius: BorderRadius.circular(16),
+                            border: _sheetExpanded
+                                ? Border.all(color: OceanicColors.border)
+                                : null,
+                          ),
+                          child: Row(
+                            children: [
+                              const _StatCell('6,2 kn', 'Kecepatan'),
+                              _vDivider(),
+                              const _StatCell('142° SE', 'Arah'),
+                              _vDivider(),
+                              const _StatCell('38 km', 'Tempuh'),
+                              _vDivider(),
+                              _StatCell(
+                                _sheetExpanded ? '8 km' : '19 km',
+                                _sheetExpanded ? 'Ke MA-02' : 'Sisa',
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    if (isKru) ...[
-                      _KruMapInfoRow(
-                        icon: Icons.navigation_rounded,
-                        bg: OceanicColors.blueTint,
-                        fg: OceanicColors.primary,
-                        title: 'Posisi dan rute',
-                        subtitle: 'Kapal berada di jalur, zona aman',
-                        subColor: OceanicColors.greenDark,
-                      ),
-                      const SizedBox(height: 8),
-                      _KruMapInfoRow(
-                        icon: Icons.cell_tower_rounded,
-                        bg: OceanicColors.amberBg,
-                        fg: OceanicColors.amberDark,
-                        title: 'Mercusuar apung terdekat',
-                        subtitle: 'MA-02 · 3,2 km · aktif (sinyal lemah)',
-                        subColor: OceanicColors.textBody,
-                      ),
-                      const SizedBox(height: 8),
-                      _KruMapInfoRow(
-                        icon: Icons.schedule_rounded,
-                        bg: OceanicColors.amberSoft,
-                        fg: OceanicColors.amberDark,
-                        title: 'Status koneksi',
-                        subtitle:
-                            'Terakhir terkirim 13.05 · ${store.pendingSyncCount} data menunggu',
-                        subColor: OceanicColors.amberDark,
-                        borderColor: OceanicColors.amberBorder,
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Kontrol navigasi dikelola Nahkoda',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: OceanicColors.textBody,
-                                    ),
-                                  ),
-                                  Text(
-                                    'Kru dapat memantau posisi & kondisi sinyal.',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      color: OceanicColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          FloatingSosFab(
-                            showHoldHint: false,
-                            onTap: () => context.push('/sos'),
-                          ),
-                        ],
-                      ),
-                    ] else ...[
-                      // Route progress bar.
-                      Row(
-                        children: [
-                          const Text(
-                            'Cilacap',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: OceanicColors.navy,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              mode == MapMode.bersandar
-                                  ? 'Sabtu, 5 Des · 05.30'
-                                  : '66% perjalanan · sisa 19 km',
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: OceanicColors.textSecondary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Text(
-                            'Zona A',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: OceanicColors.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LinearProgressIndicator(
-                          value: mode == MapMode.bersandar ? 0.05 : 0.66,
-                          minHeight: 6,
-                          backgroundColor: OceanicColors.blueSoft,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            OceanicColors.primary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          const _TelemetryStat('6,2 kn', 'Kecepatan'),
-                          const _TelemetryStat('142° SE', 'Arah'),
-                          const _TelemetryStat('38 km', 'Tempuh'),
-                          const _TelemetryStat('8 km', 'Ke MA-02'),
-                        ],
-                      ),
-                      if (_sheetExpanded) ...[
-                        const SizedBox(height: 12),
-                        const Divider(height: 1, color: OceanicColors.divider),
-                        const SizedBox(height: 12),
-                        const Row(
-                          children: [
-                            _TelemetryStat('68%', 'BBM'),
-                            _TelemetryStat('2,1 ton', 'Es'),
-                            _TelemetryStat('Normal', 'Mesin'),
-                            _TelemetryStat('Kuat', 'Sinyal MA-02'),
-                          ],
                         ),
                       ],
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OceanicSecondaryButton(
-                              label: mode == MapMode.bersandar
-                                  ? 'Lihat Izin'
-                                  : 'Cuaca Laut',
-                              height: 44,
-                              onPressed: () => context.push(
-                                mode == MapMode.bersandar
-                                    ? '/izin/status'
-                                    : '/cuaca',
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: OceanicPrimaryButton(
-                              label: 'Kirim SOS',
-                              color: OceanicColors.red,
-                              height: 44,
-                              onPressed: () => context.push('/sos'),
-                            ),
-                          ),
-                        ],
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _vDivider() {
+    return Container(width: 1, height: 28, color: const Color(0xFFDCE4F0));
+  }
+}
+
+class _WaveTelemetryBottomCard extends StatelessWidget {
+  const _WaveTelemetryBottomCard({required this.onOpenWeather});
+
+  final VoidCallback onOpenWeather;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onOpenWeather,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF10254A).withValues(alpha: 0.94),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x40050E22),
+              blurRadius: 24,
+              offset: Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'GELOMBANG SAAT INI',
+                      style: TextStyle(
+                        color: Color(0xFFAEC3E3),
+                        fontSize: 9.2,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
                       ),
-                    ],
+                    ),
+                    SizedBox(height: 6),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          '1,2',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 36,
+                            fontWeight: FontWeight.w800,
+                            height: 1.0,
+                          ),
+                        ),
+                        SizedBox(width: 3),
+                        Text(
+                          'm',
+                          style: TextStyle(
+                            color: Color(0xFFDBEAFE),
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF16A34A).withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.circle,
+                              size: 6,
+                              color: Color(0xFF4ADE80),
+                            ),
+                            SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                'Layak berlayar',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Color(0xFF86EFAC),
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const SmoothAreaLineChart(
+                        values: [0.44, 0.50, 0.56, 0.62, 0.58, 0.42],
+                        labels: ['Sekarang', '+6 jam'],
+                        lineColor: Color(0xFF7DD3FC),
+                        highlightIndex: 0,
+                        highlightDotColor: Colors.white,
+                        highlightRingColor: Color(0x5538BDF8),
+                        safeLimitRatio: 0.88,
+                        safeLimitLabel: 'batas aman 2,0 m',
+                        strokeWidth: 2.5,
+                        height: 62,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Divider(height: 1, color: Colors.white.withValues(alpha: 0.14)),
+            const SizedBox(height: 10),
+            const Row(
+              children: [
+                _DarkWaveMeta(Icons.air_rounded, '12 kn SE', 'Angin'),
+                _DarkWaveMeta(Icons.visibility_outlined, '8 km', 'Visibilitas'),
+                _DarkWaveMeta(Icons.thermostat_rounded, '29°C', 'Suhu'),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DarkWaveMeta extends StatelessWidget {
+  const _DarkWaveMeta(this.icon, this.value, this.label);
+
+  final IconData icon;
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 15, color: const Color(0xFF93C5FD)),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10.6,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFFAEC3E3),
+                    fontSize: 8.8,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -508,72 +659,47 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
   }
 }
 
-class _MapModeChip extends StatelessWidget {
-  const _MapModeChip({
-    required this.label,
-    required this.active,
+class _GlassCircleBtn extends StatelessWidget {
+  const _GlassCircleBtn({
+    required this.icon,
     required this.onTap,
+    this.filledWhite = false,
   });
-
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: active
-              ? Colors.white
-              : OceanicColors.navyDeep.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(
-            color: active ? Colors.white : Colors.white.withValues(alpha: 0.25),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: active ? OceanicColors.navy : Colors.white,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MapCircleControl extends StatelessWidget {
-  const _MapCircleControl({required this.icon, required this.onTap});
 
   final IconData icon;
   final VoidCallback onTap;
+  final bool filledWhite;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 40,
-        height: 40,
+        width: 42,
+        height: 42,
         decoration: BoxDecoration(
-          color: OceanicColors.navyDeep.withValues(alpha: 0.78),
+          color: filledWhite
+              ? Colors.white
+              : Colors.white.withValues(alpha: 0.16),
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
-          boxShadow: OceanicShadows.soft,
+          border: Border.all(
+            color: filledWhite
+                ? Colors.white
+                : Colors.white.withValues(alpha: 0.34),
+          ),
         ),
-        child: Icon(icon, color: Colors.white, size: 20),
+        child: Icon(
+          icon,
+          color: filledWhite ? OceanicColors.navy : Colors.white,
+          size: 20,
+        ),
       ),
     );
   }
 }
 
-class _TelemetryStat extends StatelessWidget {
-  const _TelemetryStat(this.value, this.label);
+class _StatCell extends StatelessWidget {
+  const _StatCell(this.value, this.label);
 
   final String value;
   final String label;
@@ -587,7 +713,7 @@ class _TelemetryStat extends StatelessWidget {
             value,
             style: const TextStyle(
               fontSize: 13.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w800,
               color: OceanicColors.navy,
             ),
           ),
@@ -595,7 +721,7 @@ class _TelemetryStat extends StatelessWidget {
           Text(
             label,
             style: const TextStyle(
-              fontSize: 10.5,
+              fontSize: 10.0,
               color: OceanicColors.textSecondary,
             ),
           ),
@@ -605,69 +731,60 @@ class _TelemetryStat extends StatelessWidget {
   }
 }
 
-class _KruMapInfoRow extends StatelessWidget {
-  const _KruMapInfoRow({
-    required this.icon,
-    required this.bg,
-    required this.fg,
+class _LayerOption extends StatelessWidget {
+  const _LayerOption({
     required this.title,
     required this.subtitle,
-    required this.subColor,
-    this.borderColor = const Color(0xFFE2EBF8),
+    required this.selected,
+    required this.onTap,
   });
 
-  final IconData icon;
-  final Color bg;
-  final Color fg;
   final String title;
   final String subtitle;
-  final Color subColor;
-  final Color borderColor;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: borderColor == OceanicColors.amberBorder
-            ? OceanicColors.amberSoft
-            : const Color(0xFFF7FAFF),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-            child: Icon(icon, size: 18, color: fg),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: OceanicColors.textPrimary,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: OceanicCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        color: selected ? OceanicColors.blueSurface : Colors.white,
+        borderColor: selected ? OceanicColors.primary : OceanicColors.border,
+        onTap: onTap,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: OceanicColors.navy,
+                    ),
                   ),
-                ),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: subColor,
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 11.2,
+                      color: OceanicColors.textSecondary,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              color: selected ? OceanicColors.primary : OceanicColors.textLight,
+            ),
+          ],
+        ),
       ),
     );
   }

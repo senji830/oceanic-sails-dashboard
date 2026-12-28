@@ -74,18 +74,17 @@ class _MaritimeMapCanvasState extends State<MaritimeMapCanvas>
                   'assets/ui/Peta.png',
                   fit: BoxFit.cover,
                   alignment: Alignment.center,
-                  opacity: const AlwaysStoppedAnimation(0.42),
+                  opacity: const AlwaysStoppedAnimation(0.28),
                 ),
-                // Soft deep-sea tint so nautical routes, buoys & labels stay crisp.
                 DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        const Color(0xFF0A2458).withValues(alpha: 0.48),
-                        const Color(0xFF061A44).withValues(alpha: 0.36),
-                        const Color(0xFF041333).withValues(alpha: 0.62),
+                        const Color(0xFF0A2458).withValues(alpha: 0.62),
+                        const Color(0xFF08204D).withValues(alpha: 0.56),
+                        const Color(0xFF06193E).withValues(alpha: 0.72),
                       ],
                     ),
                   ),
@@ -124,42 +123,10 @@ class _MaritimeMapCanvasState extends State<MaritimeMapCanvas>
 }
 
 Offset _shipPosition(Size size, {required bool docked, required bool isOffline}) {
-  if (docked) return Offset(size.width * 0.24, size.height * 0.35);
-  if (isOffline) return Offset(size.width * 0.47, size.height * 0.55);
-  return Offset(size.width * 0.55, size.height * 0.51);
+  if (docked) return Offset(size.width * 0.20, size.height * 0.34);
+  if (isOffline) return Offset(size.width * 0.47, size.height * 0.58);
+  return Offset(size.width * 0.49, size.height * 0.56);
 }
-
-class _BuoySpec {
-  const _BuoySpec(this.id, this.fx, this.fy, this.active, {this.primary = false});
-
-  final String id;
-  final double fx;
-  final double fy;
-  final bool active;
-  final bool primary;
-}
-
-const _buoys = [
-  _BuoySpec('MA-01', 0.24, 0.48, true),
-  _BuoySpec('MA-02', 0.72, 0.38, true, primary: true),
-  _BuoySpec('MA-03', 0.87, 0.50, true),
-  _BuoySpec('MA-04', 0.16, 0.69, false),
-  _BuoySpec('MA-05', 0.44, 0.73, true),
-];
-
-class _FleetSpec {
-  const _FleetSpec(this.label, this.fx, this.fy, this.headingRad);
-
-  final String label;
-  final double fx;
-  final double fy;
-  final double headingRad;
-}
-
-const _nearbyFleet = [
-  _FleetSpec('KM Bahari 07', 0.34, 0.44, 2.1),
-  _FleetSpec('KM Mutiara', 0.73, 0.59, 1.3),
-];
 
 class _StaticMaritimeMapPainter extends CustomPainter {
   _StaticMaritimeMapPainter({
@@ -176,217 +143,184 @@ class _StaticMaritimeMapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Subtle dark landmass corner matching Cilacap coastline (top-left).
+    final coast = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width * 0.56, 0)
+      ..cubicTo(
+        size.width * 0.48,
+        size.height * 0.22,
+        size.width * 0.24,
+        size.height * 0.28,
+        0,
+        size.height * 0.48,
+      )
+      ..close();
+    canvas.drawPath(
+      coast,
+      Paint()..color = const Color(0xFF1E2D3D).withValues(alpha: 0.72),
+    );
+
     // Subtle nautical grid lines.
     final gridPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.06)
+      ..color = Colors.white.withValues(alpha: 0.065)
       ..strokeWidth = 0.8;
-    for (double x = 40; x < size.width; x += 56) {
+    for (double x = 36; x < size.width; x += 56) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
     }
-    for (double y = 40; y < size.height; y += 56) {
+    for (double y = 36; y < size.height; y += 56) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
 
-    // Subtle coordinate ticks along left/top margins.
-    const coordStyle = TextStyle(
-      color: Color(0x88BFDBFE),
-      fontSize: 8.5,
-      fontWeight: FontWeight.w600,
-    );
-    _drawText(canvas, "7°30'S", Offset(28, size.height * 0.25), coordStyle);
-    _drawText(canvas, "7°41'S", Offset(28, size.height * 0.56), coordStyle);
-    _drawText(canvas, "7°55'S", Offset(28, size.height * 0.82), coordStyle);
+    // Subtle bathymetry ripple lines along coast.
+    final contourPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..color = const Color(0xFF60A5FA).withValues(alpha: 0.22);
+    for (var i = 0; i < 4; i++) {
+      final offset = i * 16.0;
+      final c = Path()
+        ..moveTo(size.width * 0.56 + offset, 0)
+        ..cubicTo(
+          size.width * 0.49 + offset,
+          size.height * 0.24,
+          size.width * 0.26 + offset,
+          size.height * 0.30 + offset * 0.5,
+          0,
+          size.height * 0.50 + offset,
+        );
+      canvas.drawPath(c, contourPaint);
+    }
 
-    // Subtle bathymetry depth curve near shore.
-    final contour = Path()
-      ..moveTo(size.width * 0.58, 0)
-      ..cubicTo(
-        size.width * 0.48,
-        size.height * 0.16,
-        size.width * 0.36,
-        size.height * 0.26,
-        size.width * 0.18,
-        size.height * 0.38,
-      );
-    canvas.drawPath(
-      contour,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = const Color(0xFF60A5FA).withValues(alpha: 0.28),
-    );
-
-    // Fishing / wave zones.
-    final zoneBCenter = Offset(size.width * 0.25, size.height * 0.61);
-    final zoneACenter = Offset(size.width * 0.67, size.height * 0.72);
+    // Fishing / Wave Zones.
+    final zoneBCenter = Offset(size.width * 0.24, size.height * 0.69);
+    final zoneACenter = Offset(size.width * 0.61, size.height * 0.79);
     _drawDashedOval(
       canvas,
       zoneBCenter,
-      size.width * 0.16,
-      size.height * 0.085,
-      showWaveOverlay ? OceanicColors.amberBright : const Color(0xFF94A3B8),
-      fillAlpha: showWaveOverlay ? 0.20 : 0.06,
+      size.width * 0.17,
+      size.height * 0.082,
+      const Color(0xFF94A3B8),
+      fillAlpha: showWaveOverlay ? 0.12 : 0.05,
     );
     _drawText(
       canvas,
-      showWaveOverlay ? 'ZONA B · 2,4 m' : 'ZONA B',
-      zoneBCenter,
+      showWaveOverlay ? 'ZONA B\nWaspada' : 'ZONA B',
+      zoneBCenter + Offset(0, showWaveOverlay ? 6 : 0),
       TextStyle(
-        color: showWaveOverlay ? const Color(0xFFFDE68A) : const Color(0xFFE2E8F0),
-        fontSize: 9.2,
+        color: const Color(0xFFCBD5E1),
+        fontSize: showWaveOverlay ? 9.5 : 10,
         fontWeight: FontWeight.w700,
+        height: 1.25,
       ),
     );
+    if (showWaveOverlay) {
+      _drawPillLabel(
+        canvas,
+        '2,1 m',
+        zoneBCenter - const Offset(0, 30),
+        Colors.white,
+        OceanicColors.navy,
+        fontSize: 10.5,
+      );
+    }
 
     _drawDashedOval(
       canvas,
       zoneACenter,
-      size.width * 0.19,
-      size.height * 0.10,
-      const Color(0xFF6CB6FF),
-      fillAlpha: 0.13,
+      size.width * 0.21,
+      size.height * 0.11,
+      const Color(0xFF60A5FA),
+      fillAlpha: 0.16,
     );
     _drawText(
       canvas,
-      showWaveOverlay ? 'ZONA A · 1,2 m' : 'ZONA A',
-      zoneACenter,
+      'ZONA A',
+      zoneACenter + const Offset(0, 14),
       const TextStyle(
-        color: Color(0xFFBAE6FD),
-        fontSize: 9.5,
+        color: Color(0xFF7DD3FC),
+        fontSize: 10,
         fontWeight: FontWeight.w700,
       ),
     );
+    if (showWaveOverlay) {
+      _drawPillLabel(
+        canvas,
+        '1,0 m',
+        Offset(zoneACenter.dx + 44, zoneACenter.dy - 26),
+        Colors.white,
+        OceanicColors.navy,
+        fontSize: 10.5,
+      );
+    }
 
     // Range circle around primary buoy MA-02.
     final buoyPos = Offset(size.width * 0.72, size.height * 0.38);
-    final rangeRadius = size.width * 0.22;
+    final rangeRadius = size.width * 0.24;
     canvas.drawCircle(
       buoyPos,
       rangeRadius,
-      Paint()..color = const Color(0xFF3B82F6).withValues(alpha: 0.09),
+      Paint()..color = const Color(0xFF3B82F6).withValues(alpha: 0.08),
     );
     _drawDashedCircle(
       canvas,
       buoyPos,
       rangeRadius,
-      const Color(0xFF93C5FD).withValues(alpha: 0.48),
+      const Color(0xFF93C5FD).withValues(alpha: 0.42),
     );
 
-    // Draw all 5 Mercusuar Apung.
-    for (final b in _buoys) {
-      final pos = Offset(size.width * b.fx, size.height * b.fy);
-      if (b.primary) {
-        canvas.drawCircle(pos, 13, Paint()..color = const Color(0xFF1E3A8A));
-        canvas.drawCircle(
-          pos,
-          13,
-          Paint()
-            ..color = Colors.white
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2,
-        );
-        canvas.drawLine(
-          Offset(pos.dx, pos.dy - 5.5),
-          Offset(pos.dx, pos.dy + 5.5),
-          Paint()
-            ..color = Colors.white
-            ..strokeWidth = 2,
-        );
-        canvas.drawLine(
-          Offset(pos.dx - 4.5, pos.dy + 5.5),
-          Offset(pos.dx + 4.5, pos.dy + 5.5),
-          Paint()
-            ..color = Colors.white
-            ..strokeWidth = 2,
-        );
-        _drawPillLabel(
-          canvas,
-          b.id,
-          Offset(pos.dx, pos.dy + 23),
-          Colors.white,
-          OceanicColors.navy,
-          fontSize: 9,
-        );
-      } else {
-        final dotColor = b.active ? const Color(0xFF22C55E) : OceanicColors.red;
-        canvas.drawCircle(pos, 8.5, Paint()..color = const Color(0xFF0F172A));
-        canvas.drawCircle(pos, 5.5, Paint()..color = dotColor);
-        canvas.drawCircle(
-          pos,
-          8.5,
-          Paint()
-            ..color = Colors.white.withValues(alpha: 0.85)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.4,
-        );
-        _drawPillLabel(
-          canvas,
-          b.active ? b.id : '${b.id} (Off)',
-          Offset(pos.dx, pos.dy + 17),
-          b.active
-              ? OceanicColors.navyDeep.withValues(alpha: 0.84)
-              : OceanicColors.red.withValues(alpha: 0.90),
-          Colors.white,
-          fontSize: 8.2,
-        );
-      }
-    }
+    // Primary buoy MA-02 circular white-bordered badge.
+    canvas.drawCircle(buoyPos, 17, Paint()..color = const Color(0xFF1E3A8A));
+    canvas.drawCircle(
+      buoyPos,
+      17,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4,
+    );
+    // Crisp tower glyph.
+    final towerPaint = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(buoyPos.dx, buoyPos.dy - 6), Offset(buoyPos.dx - 4.5, buoyPos.dy + 7), towerPaint);
+    canvas.drawLine(Offset(buoyPos.dx, buoyPos.dy - 6), Offset(buoyPos.dx + 4.5, buoyPos.dy + 7), towerPaint);
+    canvas.drawLine(Offset(buoyPos.dx - 6, buoyPos.dy + 7), Offset(buoyPos.dx + 6, buoyPos.dy + 7), towerPaint);
+    canvas.drawLine(Offset(buoyPos.dx - 3, buoyPos.dy + 1), Offset(buoyPos.dx + 3, buoyPos.dy + 1), towerPaint);
+    canvas.drawCircle(Offset(buoyPos.dx, buoyPos.dy - 7.5), 2.0, Paint()..color = Colors.white);
+
+    _drawPillLabel(
+      canvas,
+      'MA-02',
+      Offset(buoyPos.dx, buoyPos.dy + 31),
+      Colors.white,
+      OceanicColors.navy,
+      fontSize: 10.2,
+    );
 
     // Port pin (Pelabuhan Cilacap).
-    final portPos = Offset(size.width * 0.19, size.height * 0.31);
-    canvas.drawCircle(portPos, 10, Paint()..color = Colors.white);
+    final portPos = Offset(size.width * 0.16, size.height * 0.30);
+    canvas.drawCircle(portPos, 13, Paint()..color = Colors.white);
     canvas.drawCircle(
       portPos,
-      4.5,
+      5.2,
       Paint()
         ..color = OceanicColors.navy
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+        ..strokeWidth = 2.2,
     );
-    _drawPillLabel(
+    _drawText(
       canvas,
-      'PPS Cilacap',
-      Offset(portPos.dx + 52, portPos.dy),
-      Colors.white.withValues(alpha: 0.95),
-      OceanicColors.navy,
-      fontSize: 9.2,
+      'Pelabuhan Cilacap',
+      Offset(portPos.dx + 72, portPos.dy),
+      const TextStyle(
+        color: Colors.white,
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+      ),
     );
 
-    // Other fleet vessels (context).
-    if (!showRescueRoute) {
-      for (final f in _nearbyFleet) {
-        final fp = Offset(size.width * f.fx, size.height * f.fy);
-        canvas.save();
-        canvas.translate(fp.dx, fp.dy);
-        canvas.rotate(f.headingRad);
-        final mini = Path()
-          ..moveTo(0, -8)
-          ..lineTo(5, 7)
-          ..lineTo(-5, 7)
-          ..close();
-        canvas.drawPath(mini, Paint()..color = const Color(0xFF93C5FD));
-        canvas.drawPath(
-          mini,
-          Paint()
-            ..color = OceanicColors.navyDeep
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.1,
-        );
-        canvas.restore();
-        _drawText(
-          canvas,
-          f.label,
-          Offset(fp.dx, fp.dy - 14),
-          const TextStyle(
-            color: Color(0xFFDCEBFF),
-            fontSize: 8.2,
-            fontWeight: FontWeight.w600,
-          ),
-        );
-      }
-    }
-
-    // Primary route lines & ship marker.
     final shipPos = _shipPosition(size, docked: docked, isOffline: isOffline);
     if (showRescueRoute) {
       final targetPos = Offset(size.width * 0.78, size.height * 0.68);
@@ -394,7 +328,7 @@ class _StaticMaritimeMapPainter extends CustomPainter {
         ..moveTo(shipPos.dx, shipPos.dy)
         ..quadraticBezierTo(
           size.width * 0.65,
-          size.height * 0.53,
+          size.height * 0.55,
           targetPos.dx,
           targetPos.dy,
         );
@@ -406,16 +340,6 @@ class _StaticMaritimeMapPainter extends CustomPainter {
           ..strokeWidth = 3.2
           ..strokeCap = StrokeCap.round,
       );
-      final evacPath = Path()
-        ..moveTo(targetPos.dx, targetPos.dy)
-        ..quadraticBezierTo(
-          size.width * 0.45,
-          size.height * 0.36,
-          portPos.dx,
-          portPos.dy,
-        );
-      _drawDashedPath(canvas, evacPath, const Color(0xFF4ADE80), strokeWidth: 2.2);
-
       canvas.drawCircle(targetPos, 11, Paint()..color = OceanicColors.red);
       canvas.drawCircle(
         targetPos,
@@ -435,62 +359,106 @@ class _StaticMaritimeMapPainter extends CustomPainter {
           fontWeight: FontWeight.w800,
         ),
       );
-      _drawPillLabel(
-        canvas,
-        'SOS · KPL-008',
-        Offset(targetPos.dx - 10, targetPos.dy + 25),
-        OceanicColors.red,
-        Colors.white,
-        fontSize: 9,
-      );
     } else if (!docked) {
+      // Soft wake lines behind ship.
+      final wakePaint = Paint()
+        ..color = Colors.white.withValues(alpha: 0.22)
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(
+        Offset(shipPos.dx - 16, shipPos.dy - 58),
+        Offset(shipPos.dx - 3, shipPos.dy - 14),
+        wakePaint,
+      );
+      canvas.drawLine(
+        Offset(shipPos.dx - 24, shipPos.dy - 52),
+        Offset(shipPos.dx - 7, shipPos.dy - 12),
+        wakePaint,
+      );
+
+      // Glowing blue sailed track.
       final sailedPath = Path()
-        ..moveTo(portPos.dx + 4, portPos.dy + 4)
+        ..moveTo(portPos.dx + 4, portPos.dy + 6)
         ..cubicTo(
           size.width * 0.30,
-          size.height * 0.42,
-          size.width * 0.42,
-          size.height * 0.48,
+          size.height * 0.40,
+          size.width * 0.45,
+          size.height * 0.46,
           shipPos.dx,
           shipPos.dy,
         );
       canvas.drawPath(
         sailedPath,
         Paint()
-          ..color = const Color(0xFF38BDF8)
+          ..color = const Color(0xFF38BDF8).withValues(alpha: 0.36)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 3.6
+          ..strokeWidth = 10.0
           ..strokeCap = StrokeCap.round,
       );
-      // Waypoint markers along sailed track.
-      for (final wp in [
-        Offset(size.width * 0.32, size.height * 0.41),
-        Offset(size.width * 0.44, size.height * 0.49),
-      ]) {
-        canvas.drawCircle(wp, 3.8, Paint()..color = Colors.white);
-        canvas.drawCircle(wp, 2.0, Paint()..color = const Color(0xFF0284C7));
-      }
+      canvas.drawPath(
+        sailedPath,
+        Paint()
+          ..color = const Color(0xFF7DD3FC)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.2
+          ..strokeCap = StrokeCap.round,
+      );
 
-      final remainingPath = Path()
+      // Forward light-cone radar beam ahead of ship heading.
+      final cone = Path()
         ..moveTo(shipPos.dx, shipPos.dy)
+        ..lineTo(shipPos.dx + 58, shipPos.dy + 84)
+        ..lineTo(shipPos.dx - 8, shipPos.dy + 98)
+        ..close();
+      canvas.drawPath(
+        cone,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFF60A5FA).withValues(alpha: 0.30),
+              const Color(0xFF60A5FA).withValues(alpha: 0.0),
+            ],
+          ).createShader(Rect.fromLTWH(shipPos.dx - 20, shipPos.dy, 90, 100)),
+      );
+
+      // Dashed remaining path to Zona A glowing target dot.
+      final remainingPath = Path()
+        ..moveTo(shipPos.dx, shipPos.dy + 12)
         ..quadraticBezierTo(
-          size.width * 0.61,
-          size.height * 0.67,
-          zoneACenter.dx,
-          zoneACenter.dy,
+          size.width * 0.49,
+          size.height * 0.68,
+          zoneACenter.dx - 4,
+          zoneACenter.dy - 14,
         );
-      _drawDashedPath(canvas, remainingPath, Colors.white.withValues(alpha: 0.78));
+      _drawDashedPath(
+        canvas,
+        remainingPath,
+        Colors.white.withValues(alpha: 0.90),
+        strokeWidth: 2.6,
+        dash: 5,
+        gap: 7,
+      );
+
+      final dest = Offset(zoneACenter.dx - 4, zoneACenter.dy - 14);
+      canvas.drawCircle(
+        dest,
+        9.5,
+        Paint()..color = const Color(0xFF38BDF8).withValues(alpha: 0.45),
+      );
+      canvas.drawCircle(dest, 5.5, Paint()..color = const Color(0xFFBAE6FD));
     }
 
-    // Main vessel marker (KM Samudra Jaya).
+    // Main vessel marker (KM Samudra Jaya) with heading rotation.
     canvas.save();
     canvas.translate(shipPos.dx, shipPos.dy);
-    canvas.rotate(docked ? 0 : 0.75);
+    canvas.rotate(docked ? 0 : 2.95);
     final shipPath = Path()
-      ..moveTo(0, -14)
-      ..cubicTo(7, -6, 8, 6, 5, 13)
-      ..lineTo(-5, 13)
-      ..cubicTo(-8, 6, -7, -6, 0, -14)
+      ..moveTo(0, -19)
+      ..cubicTo(9, -8, 10, 8, 7, 17)
+      ..lineTo(-7, 17)
+      ..cubicTo(-10, 8, -9, -8, 0, -19)
       ..close();
     canvas.drawPath(shipPath, Paint()..color = Colors.white);
     canvas.drawPath(
@@ -498,67 +466,16 @@ class _StaticMaritimeMapPainter extends CustomPainter {
       Paint()
         ..color = OceanicColors.navyDeep
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.9,
+        ..strokeWidth = 2.0,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        const Rect.fromLTWH(-3, -2, 6, 6),
-        const Radius.circular(1.5),
+        const Rect.fromLTWH(-4, -3, 8, 9),
+        const Radius.circular(2),
       ),
       Paint()..color = OceanicColors.navy,
     );
     canvas.restore();
-
-    _drawPillLabel(
-      canvas,
-      isOffline ? 'Posisi terakhir · 13.05' : 'KM Samudra Jaya',
-      Offset(shipPos.dx, shipPos.dy + 26),
-      isOffline
-          ? OceanicColors.navyDeep.withValues(alpha: 0.92)
-          : const Color(0xFF0C4A6E).withValues(alpha: 0.92),
-      isOffline ? const Color(0xFFFEF3C7) : Colors.white,
-      fontSize: 8.8,
-    );
-
-    // Compact compass rose (top-right inner margin, visible when not under chips).
-    if (!showRescueRoute) {
-      final cc = Offset(size.width - 34, size.height * 0.31);
-      canvas.drawCircle(
-        cc,
-        15,
-        Paint()..color = OceanicColors.navyDeep.withValues(alpha: 0.55),
-      );
-      canvas.drawCircle(
-        cc,
-        15,
-        Paint()
-          ..color = Colors.white.withValues(alpha: 0.28)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1,
-      );
-      final north = Path()
-        ..moveTo(cc.dx, cc.dy - 9)
-        ..lineTo(cc.dx + 3.5, cc.dy)
-        ..lineTo(cc.dx - 3.5, cc.dy)
-        ..close();
-      canvas.drawPath(north, Paint()..color = const Color(0xFFF87171));
-      final south = Path()
-        ..moveTo(cc.dx, cc.dy + 9)
-        ..lineTo(cc.dx + 3.5, cc.dy)
-        ..lineTo(cc.dx - 3.5, cc.dy)
-        ..close();
-      canvas.drawPath(south, Paint()..color = Colors.white70);
-      _drawText(
-        canvas,
-        'U',
-        Offset(cc.dx, cc.dy - 21),
-        const TextStyle(
-          color: Colors.white,
-          fontSize: 8.5,
-          fontWeight: FontWeight.w800,
-        ),
-      );
-    }
   }
 
   void _drawDashedOval(
@@ -574,14 +491,14 @@ class _StaticMaritimeMapPainter extends CustomPainter {
     _drawDashedPath(
       canvas,
       Path()..addOval(rect),
-      color.withValues(alpha: 0.7),
-      strokeWidth: 1.4,
+      color.withValues(alpha: 0.72),
+      strokeWidth: 1.5,
     );
   }
 
   void _drawDashedCircle(Canvas canvas, Offset center, double radius, Color color) {
     final rect = Rect.fromCircle(center: center, radius: radius);
-    _drawDashedPath(canvas, Path()..addOval(rect), color, strokeWidth: 1.3);
+    _drawDashedPath(canvas, Path()..addOval(rect), color, strokeWidth: 1.2);
   }
 
   void _drawDashedPath(
@@ -610,6 +527,7 @@ class _StaticMaritimeMapPainter extends CustomPainter {
   void _drawText(Canvas canvas, String text, Offset center, TextStyle style) {
     final tp = TextPainter(
       text: TextSpan(text: text, style: style),
+      textAlign: TextAlign.center,
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
@@ -629,7 +547,7 @@ class _StaticMaritimeMapPainter extends CustomPainter {
         style: TextStyle(
           color: fg,
           fontSize: fontSize,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -637,8 +555,8 @@ class _StaticMaritimeMapPainter extends CustomPainter {
     final rect = RRect.fromRectAndRadius(
       Rect.fromCenter(
         center: center,
-        width: tp.width + 12,
-        height: tp.height + 5,
+        width: tp.width + 18,
+        height: tp.height + 7,
       ),
       const Radius.circular(999),
     );
@@ -670,18 +588,17 @@ class _PulseOverlayPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Beacon MA-02 ripple.
+    // Beacon MA-02 soft ripple.
     final buoyPos = Offset(size.width * 0.72, size.height * 0.38);
     canvas.drawCircle(
       buoyPos,
-      15 + pulse * 28,
+      19 + pulse * 26,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
-        ..color = const Color(0xFF60A5FA).withValues(alpha: (1 - pulse) * 0.55),
+        ..strokeWidth = 1.6
+        ..color = const Color(0xFF60A5FA).withValues(alpha: (1 - pulse) * 0.48),
     );
 
-    // SOS target ripple.
     if (showRescueRoute) {
       final targetPos = Offset(size.width * 0.78, size.height * 0.68);
       canvas.drawCircle(
@@ -692,14 +609,14 @@ class _PulseOverlayPainter extends CustomPainter {
       );
     }
 
-    // Active vessel halo.
+    // Active vessel dark halo ring.
     final shipPos = _shipPosition(size, docked: docked, isOffline: isOffline);
     final haloColor =
         isOffline ? OceanicColors.amberBright : const Color(0xFF38BDF8);
     canvas.drawCircle(
       shipPos,
-      docked ? 18 : 21 + pulse * 5,
-      Paint()..color = haloColor.withValues(alpha: 0.24),
+      docked ? 22 : 24 + pulse * 6,
+      Paint()..color = haloColor.withValues(alpha: 0.22),
     );
   }
 

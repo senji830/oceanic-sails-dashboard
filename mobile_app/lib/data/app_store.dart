@@ -44,6 +44,7 @@ class AppStore extends ChangeNotifier {
     '/logistik',
     '/riwayat',
     '/akun',
+    '/tangkapan',
   ];
 
   /// Dedicated tab notifier so switching bottom tabs NEVER rebuilds AppScope

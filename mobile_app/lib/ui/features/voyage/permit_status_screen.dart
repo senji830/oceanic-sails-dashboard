@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app.dart';
 import '../../../domain/models/oceanic_models.dart';
 import '../../core/app_widgets.dart';
+import '../../core/oceanic_illustrations.dart';
 import '../../core/theme.dart';
 
 class PermitStatusScreen extends StatelessWidget {
@@ -23,17 +24,16 @@ class PermitStatusScreen extends StatelessWidget {
             children: [
               const OceanicHeader(
                 title: 'Status Izin Berlayar',
-                subtitle: 'KM Samudra Jaya · IZN-2026-1226-018',
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                  padding: const EdgeInsets.fromLTRB(20, 2, 20, 28),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Demo state switcher so user can inspect all 3 Figma states.
+                      // Compact demo state switcher to inspect all 3 states.
                       Container(
-                        padding: const EdgeInsets.all(6),
+                        padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(14),
@@ -43,7 +43,7 @@ class PermitStatusScreen extends StatelessWidget {
                           children: [
                             _StateTab(
                               'Menunggu',
-                              status == PermitStatus.menunggu,
+                              !isRejected && !isApproved,
                               () => store.setPermitStatus(PermitStatus.menunggu),
                             ),
                             _StateTab(
@@ -61,209 +61,262 @@ class PermitStatusScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
 
-                      // Hero Banner matching Figma Menunggu / Ditolak / Disetujui.
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          gradient: isRejected
-                              ? OceanicGradients.heroRed
-                              : isApproved
-                                  ? OceanicGradients.heroGreen
-                                  : OceanicGradients.heroAmber,
-                          borderRadius: BorderRadius.circular(22),
-                          boxShadow: OceanicShadows.button,
+                      // Hero Banner (blue gradient on Menunggu per Image 5!).
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(22),
+                        child: Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            gradient: isRejected
+                                ? OceanicGradients.heroRed
+                                : isApproved
+                                    ? OceanicGradients.heroGreen
+                                    : OceanicGradients.heroBlue,
+                            boxShadow: OceanicShadows.button,
+                          ),
+                          child: Stack(
+                            children: [
+                              const Positioned.fill(
+                                child: WaveBannerBackdrop(opacity: 0.14),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.all(18),
+                                child: Column(
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 50,
+                                          height: 50,
+                                          decoration: const BoxDecoration(
+                                            color: Colors.white,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            isRejected
+                                                ? Icons.close_rounded
+                                                : isApproved
+                                                    ? Icons.check_rounded
+                                                    : Icons.schedule_rounded,
+                                            color: isRejected
+                                                ? OceanicColors.red
+                                                : isApproved
+                                                    ? OceanicColors.greenDark
+                                                    : OceanicColors.navy,
+                                            size: 27,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 14),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                isRejected
+                                                    ? 'Izin Berlayar Ditolak'
+                                                    : isApproved
+                                                        ? 'Izin Disetujui · Siap Berlayar'
+                                                        : 'Menunggu persetujuan admin',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 15.5,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                isRejected
+                                                    ? 'Perlu perbaikan sebelum diajukan ulang'
+                                                    : isApproved
+                                                        ? 'SPB-2026-089 · QR Laik Laut aktif'
+                                                        : 'Ditinjau oleh Admin Sari',
+                                                style: const TextStyle(
+                                                  color: Colors.white70,
+                                                  fontSize: 11.8,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 14),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 10,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  'No. Pengajuan',
+                                                  style: TextStyle(
+                                                    color: Colors.white70,
+                                                    fontSize: 10,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  'IZN-2026-1226-018',
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 12.2,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.end,
+                                            children: [
+                                              Text(
+                                                isRejected
+                                                    ? 'Ditinjau Oleh'
+                                                    : isApproved
+                                                        ? 'No. SPB'
+                                                        : 'Estimasi',
+                                                style: const TextStyle(
+                                                  color: Colors.white70,
+                                                  fontSize: 10,
+                                                ),
+                                              ),
+                                              Text(
+                                                isRejected
+                                                    ? 'Admin Sari'
+                                                    : isApproved
+                                                        ? 'SPB-2026-089'
+                                                        : '< 2 jam',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 12.2,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 48,
-                                  height: 48,
-                                  decoration: const BoxDecoration(
-                                    color: Colors.white,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    isRejected
-                                        ? Icons.close_rounded
-                                        : isApproved
-                                            ? Icons.check_rounded
-                                            : Icons.hourglass_top_rounded,
-                                    color: isRejected
-                                        ? OceanicColors.red
-                                        : isApproved
-                                            ? OceanicColors.greenDark
-                                            : OceanicColors.amberDark,
-                                    size: 28,
-                                  ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      if (!isRejected && !isApproved) ...[
+                        // 5-step vertical Riwayat Proses timeline (Image 5).
+                        OceanicCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: const [
+                              Text(
+                                'Riwayat Proses',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                  color: OceanicColors.textDark,
                                 ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        isRejected
-                                            ? 'Izin Berlayar Ditolak'
-                                            : isApproved
-                                                ? 'Izin Disetujui · Siap Berlayar'
-                                                : 'Menunggu persetujuan admin',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        isRejected
-                                            ? 'Perlu perbaikan sebelum diajukan ulang'
-                                            : isApproved
-                                                ? 'SPB-2026-089 · QR Laik Laut aktif'
-                                                : 'Ditinjau oleh Admin Sari',
-                                        style: const TextStyle(
-                                          color: Colors.white70,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                              ),
+                              SizedBox(height: 14),
+                              _VerticalTimelineStep(
+                                title: 'Pengajuan dikirim',
+                                subtitle: '26 Des · 16.40',
+                                mode: _TimelineMode.done,
+                              ),
+                              _VerticalTimelineStep(
+                                title: 'Diterima sistem',
+                                subtitle: '26 Des · 16.40',
+                                mode: _TimelineMode.done,
+                              ),
+                              _VerticalTimelineStep(
+                                title: 'Ditinjau admin',
+                                subtitle: 'Sedang diproses · Admin Sari',
+                                mode: _TimelineMode.active,
+                              ),
+                              _VerticalTimelineStep(
+                                title: 'Keputusan izin',
+                                subtitle: 'Disetujui atau perlu perbaikan',
+                                mode: _TimelineMode.pendingDoc,
+                              ),
+                              _VerticalTimelineStep(
+                                title: 'QR Laik Laut terbit',
+                                subtitle: 'Otomatis setelah disetujui',
+                                mode: _TimelineMode.locked,
+                                isLast: true,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ] else ...[
+                        // Horizontal straight stepper for Ditolak (halo ring) & Disetujui.
+                        OceanicCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Tahapan Pengajuan',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: OceanicColors.textDark,
                                 ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
                               ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Row(
+                              const SizedBox(height: 14),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'No. Pengajuan',
-                                          style: TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 10,
-                                          ),
-                                        ),
-                                        Text(
-                                          'IZN-2026-1226-018',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                  const _PermitStep(
+                                    label: 'Diajukan',
+                                    done: true,
+                                    failed: false,
+                                    isFirst: true,
+                                    circleKey: ValueKey('permit_circle_0'),
                                   ),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          isRejected
-                                              ? 'Ditinjau Oleh'
-                                              : isApproved
-                                                  ? 'No. SPB'
-                                                  : 'Estimasi',
-                                          style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 10,
-                                          ),
-                                        ),
-                                        Text(
-                                          isRejected
-                                              ? 'Admin Sari'
-                                              : isApproved
-                                                  ? 'SPB-2026-089'
-                                                  : '< 2 jam',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                  _PermitStep(
+                                    label: 'Ditinjau\nadmin',
+                                    done: true,
+                                    failed: false,
+                                    rightColor: isRejected
+                                        ? OceanicColors.red
+                                        : OceanicColors.primary,
+                                    circleKey: const ValueKey('permit_circle_1'),
+                                  ),
+                                  _PermitStep(
+                                    label: isRejected
+                                        ? 'Ditolak'
+                                        : 'Disetujui',
+                                    done: isApproved,
+                                    failed: isRejected,
+                                    isLast: true,
+                                    leftColor: isRejected
+                                        ? OceanicColors.red
+                                        : OceanicColors.primary,
+                                    circleKey: const ValueKey('permit_circle_2'),
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
+                      ],
+                      const SizedBox(height: 14),
 
-                      // Stepper 3 tahap.
-                      OceanicCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Tahapan Pengajuan',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                                color: OceanicColors.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const _PermitStep(
-                                  label: 'Diajukan',
-                                  done: true,
-                                  failed: false,
-                                  isFirst: true,
-                                  circleKey: ValueKey('permit_circle_0'),
-                                ),
-                                _PermitStep(
-                                  label: 'Ditinjau\nadmin',
-                                  done: true,
-                                  failed: false,
-                                  rightColor: isRejected
-                                      ? OceanicColors.red
-                                      : OceanicColors.primary,
-                                  circleKey: const ValueKey('permit_circle_1'),
-                                ),
-                                _PermitStep(
-                                  label: isRejected
-                                      ? 'Ditolak'
-                                      : isApproved
-                                          ? 'Disetujui'
-                                          : 'Keputusan',
-                                  done: isApproved,
-                                  failed: isRejected,
-                                  isLast: true,
-                                  leftColor: isRejected
-                                      ? OceanicColors.red
-                                      : isApproved
-                                          ? OceanicColors.primary
-                                          : OceanicColors.borderStrong,
-                                  circleKey: const ValueKey('permit_circle_2'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // Rejected Reason Breakdown (11b-izin-ditolak).
+                      // Rejected Reason Breakdown.
                       if (isRejected) ...[
                         OceanicCard(
                           child: Column(
@@ -278,8 +331,8 @@ class PermitStatusScreen extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: OceanicColors.textPrimary,
+                                        fontWeight: FontWeight.w800,
+                                        color: OceanicColors.textDark,
                                       ),
                                     ),
                                   ),
@@ -324,13 +377,13 @@ class PermitStatusScreen extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 10),
-                              _CheckStatusLine(
+                              const _CheckStatusLine(
                                 'BPJS Kru (Andi Pratama)',
                                 'Habis 12 Des',
                                 ok: false,
                               ),
                               const SizedBox(height: 8),
-                              _CheckStatusLine(
+                              const _CheckStatusLine(
                                 '5 Syarat kapal & keselamatan lainnya',
                                 'Terverifikasi',
                                 ok: true,
@@ -338,10 +391,10 @@ class PermitStatusScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                       ],
 
-                      // Summary Card.
+                      // Ringkasan Pengajuan.
                       OceanicCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -350,8 +403,8 @@ class PermitStatusScreen extends StatelessWidget {
                               'Ringkasan Pengajuan',
                               style: TextStyle(
                                 fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: OceanicColors.textPrimary,
+                                fontWeight: FontWeight.w800,
+                                color: OceanicColors.textDark,
                               ),
                             ),
                             const SizedBox(height: 6),
@@ -360,30 +413,84 @@ class PermitStatusScreen extends StatelessWidget {
                               value: 'KM Samudra Jaya',
                             ),
                             const InfoKeyValueRow(
-                              label: 'Rencana Berangkat',
+                              label: 'Berangkat',
                               value: 'Sabtu, 5 Des · 05.30',
                             ),
                             const InfoKeyValueRow(
                               label: 'Tujuan',
                               value: 'Zona Tangkap A',
                             ),
-                            const InfoKeyValueRow(
-                              label: 'Awak & Perbekalan',
-                              value: '6 Kru · BBM 1.200 L',
-                            ),
-                            InfoKeyValueRow(
-                              label: (isApproved || isRejected)
-                                  ? 'Waktu Keputusan'
-                                  : 'Waktu Pengajuan',
-                              value: (isApproved || isRejected)
-                                  ? '26 Des · 17.15 WIB'
-                                  : '26 Des · 15.30 WIB',
-                              showDivider: false,
-                            ),
+                            if (!isRejected && !isApproved) ...[
+                              const InfoKeyValueRow(
+                                label: 'Kru',
+                                value: '6 orang',
+                              ),
+                              const InfoKeyValueRow(
+                                label: 'Perbekalan',
+                                value: 'BBM 1.200 L · Es 3 ton',
+                                showDivider: false,
+                              ),
+                            ] else ...[
+                              const InfoKeyValueRow(
+                                label: 'Awak & Perbekalan',
+                                value: '6 Kru · BBM 1.200 L',
+                              ),
+                              const InfoKeyValueRow(
+                                label: 'Waktu Keputusan',
+                                value: '26 Des · 17.15 WIB',
+                                showDivider: false,
+                              ),
+                            ],
                           ],
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 14),
+
+                      // Info banner (Image 5 Sambil menunggu).
+                      if (!isRejected && !isApproved) ...[
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEAF2FE),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.info_outline_rounded,
+                                color: OceanicColors.primary,
+                                size: 20,
+                              ),
+                              SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Sambil menunggu',
+                                      style: TextStyle(
+                                        fontSize: 12.2,
+                                        fontWeight: FontWeight.w800,
+                                        color: OceanicColors.navy,
+                                      ),
+                                    ),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      'Kapal belum boleh meninggalkan pelabuhan.',
+                                      style: TextStyle(
+                                        fontSize: 11.4,
+                                        color: OceanicColors.textBody,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
 
                       if (isApproved)
                         OceanicPrimaryButton(
@@ -414,20 +521,28 @@ class PermitStatusScreen extends StatelessWidget {
                         ),
                       ] else ...[
                         OceanicPrimaryButton(
-                          label: 'Simulasikan Disetujui (Lihat QR)',
-                          color: OceanicColors.greenDark,
-                          icon: Icons.verified_rounded,
-                          onPressed: () {
-                            store.setPermitStatus(PermitStatus.disetujui);
-                            context.push('/izin/qr');
-                          },
-                        ),
-                        const SizedBox(height: 10),
-                        OceanicSecondaryButton(
                           label: 'Hubungi Admin',
+                          icon: Icons.headset_mic_outlined,
                           onPressed: () => showOceanicSnack(
                             context,
                             'Menghubungi Admin Sari di Posko PPS Cilacap.',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Center(
+                          child: GestureDetector(
+                            onTap: () => showOceanicSnack(
+                              context,
+                              'Pengajuan IZN-2026-1226-018 siap dibatalkan bila diperlukan.',
+                            ),
+                            child: const Text(
+                              'Batalkan pengajuan',
+                              style: TextStyle(
+                                fontSize: 12.2,
+                                fontWeight: FontWeight.w700,
+                                color: OceanicColors.textDark,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -438,6 +553,147 @@ class PermitStatusScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+enum _TimelineMode { done, active, pendingDoc, locked }
+
+class _VerticalTimelineStep extends StatelessWidget {
+  const _VerticalTimelineStep({
+    required this.title,
+    required this.subtitle,
+    required this.mode,
+    this.isLast = false,
+  });
+
+  final String title;
+  final String subtitle;
+  final _TimelineMode mode;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget circle;
+    if (mode == _TimelineMode.done) {
+      circle = Container(
+        width: 28,
+        height: 28,
+        decoration: const BoxDecoration(
+          color: OceanicColors.primary,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+      );
+    } else if (mode == _TimelineMode.active) {
+      circle = Container(
+        width: 28,
+        height: 28,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: OceanicColors.primary, width: 2.5),
+        ),
+        child: Container(
+          width: 9,
+          height: 9,
+          decoration: const BoxDecoration(
+            color: OceanicColors.primary,
+            shape: BoxShape.circle,
+          ),
+        ),
+      );
+    } else if (mode == _TimelineMode.pendingDoc) {
+      circle = Container(
+        width: 28,
+        height: 28,
+        decoration: const BoxDecoration(
+          color: Color(0xFFEEF2F6),
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(
+          Icons.description_outlined,
+          size: 14,
+          color: OceanicColors.textMuted,
+        ),
+      );
+    } else {
+      circle = Container(
+        width: 28,
+        height: 28,
+        decoration: const BoxDecoration(
+          color: Color(0xFFEEF2F6),
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(
+          Icons.lock_outline_rounded,
+          size: 14,
+          color: OceanicColors.textMuted,
+        ),
+      );
+    }
+
+    final lineColor = mode == _TimelineMode.done
+        ? OceanicColors.primary
+        : const Color(0xFFE2E8F0);
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 30,
+            child: Column(
+              children: [
+                circle,
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2.2,
+                      color: lineColor,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 2 : 18, top: 2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 12.8,
+                      fontWeight: FontWeight.w700,
+                      color: (mode == _TimelineMode.done ||
+                              mode == _TimelineMode.active)
+                          ? OceanicColors.textDark
+                          : OceanicColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: mode == _TimelineMode.active
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      color: mode == _TimelineMode.active
+                          ? OceanicColors.primary
+                          : OceanicColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

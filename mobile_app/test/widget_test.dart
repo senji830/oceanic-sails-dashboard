@@ -62,6 +62,7 @@ void main() {
     await _settle(tester, 10);
 
     expect(find.text('Fitur Utama'), findsOneWidget);
+    expect(find.text('Layanan Lainnya'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
   });
 
@@ -88,16 +89,18 @@ void main() {
 
     expect(find.text('Budi Santoso'), findsOneWidget);
     expect(find.text('TOTAL TANGKAPAN'), findsOneWidget);
+    expect(find.text('MA-02 · Cilacap Selatan'), findsOneWidget);
 
     await tester.tap(find.text('Kru'));
     await _settle(tester, 10);
 
     expect(find.text('Agus Setiawan'), findsOneWidget);
     expect(find.text('TANGKAPAN SAYA'), findsOneWidget);
+    expect(find.text('Tangkapan'), findsWidgets);
     expect(find.text('Logistik'), findsWidgets);
   });
 
-  testWidgets('Core Nahkoda and Kru screens render cleanly',
+  testWidgets('Core Nahkoda, Live Map, and Kru AI screens render cleanly',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(440, 956);
     tester.view.devicePixelRatio = 1.0;
@@ -114,7 +117,7 @@ void main() {
     await tester.tap(find.text('Nakhoda\n555-001'));
     await _settle(tester, 12);
 
-    // Navigate between ALL bottom tabs in a SINGLE frame (0ms delay, no GoRouter roundtrip).
+    // Navigate between ALL bottom tabs in a SINGLE frame (0ms delay).
     await tester.tap(find.text('Pelayaran').last);
     await tester.pump();
     expect(find.text('PELAYARAN BERIKUTNYA'), findsOneWidget);
@@ -148,7 +151,14 @@ void main() {
     await tester.tap(find.text('Lihat Status Izin'));
     await _settle(tester, 10);
     expect(find.text('IZN-2026-1226-018'), findsOneWidget);
-    expect(find.text('Waktu Pengajuan'), findsOneWidget);
+    expect(find.text('Riwayat Proses'), findsOneWidget);
+    expect(find.text('Sambil menunggu'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Ditolak'));
+    await tester.tap(find.text('Ditolak'));
+    await _settle(tester, 10);
+    expect(find.text('Izin Berlayar Ditolak'), findsOneWidget);
+    expect(find.text('Waktu Keputusan'), findsOneWidget);
 
     // Assert all 3 permit status step circles lie on the exact same horizontal line.
     final permitYs = List.generate(
@@ -159,12 +169,6 @@ void main() {
       expect((y - permitYs.first).abs(), lessThan(0.5));
     }
 
-    await tester.ensureVisible(find.text('Ditolak'));
-    await tester.tap(find.text('Ditolak'));
-    await _settle(tester, 10);
-    expect(find.text('Izin Berlayar Ditolak'), findsOneWidget);
-    expect(find.text('Waktu Keputusan'), findsOneWidget);
-
     await tester.tap(find.text('Disetujui'));
     await _settle(tester, 10);
     expect(find.text('No. SPB'), findsOneWidget);
@@ -173,15 +177,57 @@ void main() {
     await _settle(tester, 10);
     expect(find.text('QR CODE LAIK LAUT'), findsOneWidget);
 
-    // Verify Live Map renders Peta.png backdrop & WPPNRI 573 badge cleanly.
+    // Verify Live Map renders MA-02 card, wave mode toggle & expanded vessel sheet.
     await tester.tap(find.byIcon(Icons.chevron_left_rounded).first);
     await _settle(tester, 6);
     await tester.tap(find.byIcon(Icons.chevron_left_rounded).first);
     await _settle(tester, 6);
-    await tester.tap(find.byIcon(Icons.explore_rounded).first);
+    await tester.tap(find.byIcon(Icons.explore_outlined).first);
     await _settle(tester, 8);
-    expect(find.text('WPPNRI 573 · Cilacap'), findsOneWidget);
-    expect(find.text('MA-02 · Sinyal kuat'), findsOneWidget);
+    expect(find.text('MA-02 · Cilacap Selatan'), findsOneWidget);
+    expect(find.text('Sinyal kuat'), findsOneWidget);
+    expect(find.text('Geser ke atas untuk detail kapal'), findsOneWidget);
+
+    // Expand vessel sheet -> verify VesselTelemetryDiagram.
+    await tester.tap(find.text('Geser ke atas untuk detail kapal'));
+    await _settle(tester, 8);
+    expect(find.text('KM Samudra Jaya'), findsOneWidget);
+    expect(find.text('2,1 ton'), findsOneWidget);
+
+    // Collapse & switch to Gelombang mode.
+    await tester.tap(find.text('KM Samudra Jaya'));
+    await _settle(tester, 8);
+    await tester.tap(find.byIcon(Icons.cloud_outlined).first);
+    await _settle(tester, 8);
+    expect(find.text('GELOMBANG SAAT INI'), findsOneWidget);
+    expect(find.text('Layak berlayar'), findsOneWidget);
+
+    // Return to Beranda -> switch to Kru -> verify Tangkapan & Tangkapan Baru & Hasil Pindai AI.
+    await tester.tap(find.byIcon(Icons.close_fullscreen_rounded).first);
+    await _settle(tester, 8);
+    await tester.tap(find.text('Beranda').last);
+    await tester.pump();
+    await tester.tap(find.text('Kru'));
+    await _settle(tester, 8);
+    await tester.tap(find.text('Tangkapan').last);
+    await tester.pump();
+    expect(find.text('Muatan Kapal'), findsOneWidget);
+    expect(find.text('AKTIF'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Tambah Tangkapan'));
+    await tester.tap(find.text('Tambah Tangkapan'));
+    await _settle(tester, 8);
+    expect(find.text('Tangkapan Baru'), findsOneWidget);
+    expect(find.text('Pindai Ikan'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Pindai Ikan'));
+    await tester.tap(find.text('Pindai Ikan'));
+    await _settle(tester, 8);
+    await tester.tap(find.text('Galeri'));
+    await _settle(tester, 8);
+    expect(find.text('Hasil Pindai AI'), findsOneWidget);
+    expect(find.text('Katsuwonus pelamis'), findsOneWidget);
+    expect(find.text('Kirim ke Admin'), findsOneWidget);
   });
 
   testWidgets(
@@ -206,7 +252,7 @@ void main() {
     await tester.tap(find.text('Nakhoda\n555-001'));
     await _settle(tester, 12);
 
-    // Tap directly on the bottom text labels (previously clipped dead zone!).
+    // Tap directly on the bottom text labels (zero dead zone!).
     await tester.tap(find.text('Pelayaran').last);
     await tester.pump();
     expect(find.text('PELAYARAN BERIKUTNYA'), findsOneWidget);
@@ -222,5 +268,20 @@ void main() {
     await tester.tap(find.text('Beranda').last);
     await tester.pump();
     expect(find.text('TOTAL TANGKAPAN'), findsOneWidget);
+
+    // Switch to Kru on narrow 393px viewport and check Tangkapan tab has zero overflow.
+    await tester.tap(find.text('Kru'));
+    await _settle(tester, 8);
+    await tester.tap(find.text('Tangkapan').last);
+    await tester.pump();
+    expect(find.text('Muatan Kapal'), findsOneWidget);
+
+    // Check Cuaca & Gelombang modal fits cleanly on 393px width.
+    await tester.tap(find.text('Beranda').last);
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.cloud_outlined).first);
+    await _settle(tester, 8);
+    expect(find.text('Cuaca & Gelombang'), findsOneWidget);
+    expect(find.text('Prakiraan 24 Jam'), findsOneWidget);
   });
 }

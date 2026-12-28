@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app.dart';
 import '../../../domain/models/oceanic_models.dart';
 import '../../core/app_widgets.dart';
+import '../../core/oceanic_illustrations.dart';
 import '../../core/theme.dart';
 
 class VoyageScreen extends StatelessWidget {
@@ -15,25 +16,15 @@ class VoyageScreen extends StatelessWidget {
     final permit = store.permitStatus;
     final doneChecklist = store.checklistDoneCount;
 
-    final permitPill = switch (permit) {
-      PermitStatus.disetujui => const OceanicPill(
-          label: 'Disetujui · Siap Berlayar',
-          backgroundColor: OceanicColors.greenBg,
-          foregroundColor: OceanicColors.greenDark,
-          dotColor: OceanicColors.green,
-        ),
-      PermitStatus.ditolak => const OceanicPill(
-          label: 'Ditolak · Perlu Revisi',
-          backgroundColor: OceanicColors.redBg,
-          foregroundColor: OceanicColors.redDark,
-          dotColor: OceanicColors.red,
-        ),
-      PermitStatus.menunggu => const OceanicPill(
-          label: 'Menunggu izin',
-          backgroundColor: OceanicColors.amberBg,
-          foregroundColor: OceanicColors.amberDark,
-          dotColor: OceanicColors.amber,
-        ),
+    final statusText = switch (permit) {
+      PermitStatus.disetujui => 'Disetujui',
+      PermitStatus.ditolak => 'Perlu revisi',
+      PermitStatus.menunggu => 'Menunggu izin',
+    };
+    final statusDot = switch (permit) {
+      PermitStatus.disetujui => const Color(0xFF4ADE80),
+      PermitStatus.ditolak => const Color(0xFFFCA5A5),
+      PermitStatus.menunggu => const Color(0xFFFDE047),
     };
 
     return MaritimePageBg(
@@ -41,104 +32,185 @@ class VoyageScreen extends StatelessWidget {
         bottom: false,
         child: Column(
           children: [
-            OceanicHeader(
-              title: 'Pelayaran',
-              subtitle: 'KM Samudra Jaya · Nahkoda',
-              showBack: false,
-              trailing: permitPill,
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 12, 20, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Hero next voyage card.
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        gradient: OceanicGradients.heroBlue,
-                        borderRadius: BorderRadius.circular(22),
-                        boxShadow: OceanicShadows.button,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Expanded(
-                                child: Text(
-                                  'PELAYARAN BERIKUTNYA',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: Color(0xFFCFE0FF),
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 0.6,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              GestureDetector(
-                                onTap: () => context.push('/pelayaran/jadwal'),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.16),
-                                    borderRadius: BorderRadius.circular(99),
-                                  ),
-                                  child: Text(
-                                    store.scheduleConfirmed
-                                        ? 'JDW-2612 ✓'
-                                        : 'JDW-2612',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Sabtu, 5 Des · 05.30',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Pelabuhan Cilacap → Zona Tangkap A',
-                            style: TextStyle(
-                              color: Color(0xFFDBEAFE),
-                              fontSize: 12.5,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          const Row(
-                            children: [
-                              _VoyageStat('5 hari', 'Durasi'),
-                              SizedBox(width: 8),
-                              _VoyageStat('6 orang', 'Kru'),
-                              SizedBox(width: 8),
-                              _VoyageStat('1.200 L', 'BBM'),
-                            ],
-                          ),
-                        ],
+                    Text(
+                      'Pelayaran',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: OceanicColors.navy,
+                        height: 1.15,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 2),
+                    Text(
+                      'KM Samudra Jaya · Nahkoda',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: OceanicColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 102),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Hero next voyage card matching Image 4.
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: Container(
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          gradient: OceanicGradients.heroBlue,
+                          boxShadow: OceanicShadows.button,
+                        ),
+                        child: Stack(
+                          children: [
+                            const Positioned.fill(
+                              child: WaveBannerBackdrop(opacity: 0.14),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(18),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Expanded(
+                                        child: Text(
+                                          'PELAYARAN BERIKUTNYA',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: Color(0xFFCFE0FF),
+                                            fontSize: 10.2,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 0.5,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      GestureDetector(
+                                        onTap: () =>
+                                            context.push('/izin/status'),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 4.5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.18),
+                                            borderRadius:
+                                                BorderRadius.circular(99),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Container(
+                                                width: 6,
+                                                height: 6,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: statusDot,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 5),
+                                              Text(
+                                                statusText,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 10.2,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  const Text(
+                                    'Sabtu, 5 Des · 05.30',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 21,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  const Row(
+                                    children: [
+                                      Icon(
+                                        Icons.location_on_outlined,
+                                        color: Color(0xFFDBEAFE),
+                                        size: 14,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          'Pelabuhan Cilacap → Zona Tangkap A',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: Color(0xFFDBEAFE),
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 16),
+                                  // Translucent strip with vertical hairline dividers.
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 11,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const _VoyageMetric(
+                                          '5 hari',
+                                          'Durasi',
+                                        ),
+                                        _hairline(),
+                                        const _VoyageMetric(
+                                          '6 orang',
+                                          'Kru',
+                                        ),
+                                        _hairline(),
+                                        const _VoyageMetric(
+                                          '1.200 L',
+                                          'BBM',
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
 
-                    // Stage Stepper.
+                    // Tahapan Keberangkatan 4-step straight stepper.
                     OceanicCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,22 +224,21 @@ class VoyageScreen extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: OceanicColors.textPrimary,
+                                    fontWeight: FontWeight.w800,
+                                    color: OceanicColors.textDark,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              OceanicPill(
-                                label: permit == PermitStatus.disetujui
+                              Text(
+                                permit == PermitStatus.disetujui
                                     ? '4 dari 4'
                                     : '2 dari 4',
-                                backgroundColor: permit == PermitStatus.disetujui
-                                    ? OceanicColors.greenBg
-                                    : OceanicColors.blueSoft,
-                                foregroundColor: permit == PermitStatus.disetujui
-                                    ? OceanicColors.greenDark
-                                    : OceanicColors.primary,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: OceanicColors.primary,
+                                ),
                               ),
                             ],
                           ),
@@ -177,15 +248,13 @@ class VoyageScreen extends StatelessWidget {
                             children: [
                               const _StageStep(
                                 label: 'Ceklis',
-                                done: true,
-                                failed: false,
+                                state: _StepState.done,
                                 isFirst: true,
                                 circleKey: ValueKey('stage_circle_0'),
                               ),
                               _StageStep(
-                                label: 'Ajukan\nIzin',
-                                done: true,
-                                failed: false,
+                                label: 'Ajukan Izin',
+                                state: _StepState.done,
                                 rightColor: permit == PermitStatus.ditolak
                                     ? OceanicColors.red
                                     : OceanicColors.primary,
@@ -193,22 +262,24 @@ class VoyageScreen extends StatelessWidget {
                               ),
                               _StageStep(
                                 label: 'Persetujuan',
-                                done: permit == PermitStatus.disetujui,
-                                failed: permit == PermitStatus.ditolak,
-                                leftColor: permit == PermitStatus.disetujui
-                                    ? OceanicColors.primary
+                                state: permit == PermitStatus.disetujui
+                                    ? _StepState.done
                                     : permit == PermitStatus.ditolak
-                                        ? OceanicColors.red
-                                        : const Color(0xFFE2E8F0),
+                                        ? _StepState.failed
+                                        : _StepState.active,
+                                leftColor: permit == PermitStatus.ditolak
+                                    ? OceanicColors.red
+                                    : OceanicColors.primary,
                                 rightColor: permit == PermitStatus.disetujui
                                     ? OceanicColors.primary
                                     : const Color(0xFFE2E8F0),
                                 circleKey: const ValueKey('stage_circle_2'),
                               ),
                               _StageStep(
-                                label: 'QR Laik\nLaut',
-                                done: permit == PermitStatus.disetujui,
-                                failed: false,
+                                label: 'QR Laik Laut',
+                                state: permit == PermitStatus.disetujui
+                                    ? _StepState.done
+                                    : _StepState.locked,
                                 isLast: true,
                                 leftColor: permit == PermitStatus.disetujui
                                     ? OceanicColors.primary
@@ -220,9 +291,9 @@ class VoyageScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
 
-                    // Checklist Readiness Summary.
+                    // Ceklis Kesiapan 5 rows with soft icon boxes + thin blue progress bar.
                     OceanicCard(
                       onTap: () => context.push('/pelayaran/checklist'),
                       child: Column(
@@ -237,117 +308,158 @@ class VoyageScreen extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: OceanicColors.textPrimary,
+                                    fontWeight: FontWeight.w800,
+                                    color: OceanicColors.textDark,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              OceanicPill(
-                                label: '$doneChecklist/18 Item',
+                              const OceanicPill(
+                                label: 'Terkirim',
                                 backgroundColor: OceanicColors.greenBg,
                                 foregroundColor: OceanicColors.greenDark,
-                              ),
-                              const Icon(
-                                Icons.chevron_right_rounded,
-                                color: OceanicColors.textLight,
+                                fontSize: 10.2,
                               ),
                             ],
                           ),
                           const SizedBox(height: 10),
-                          const _ReadinessMiniRow(
-                            'Alat keselamatan',
-                            'Pelampung, sekoci, EPIRB',
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(99),
+                            child: LinearProgressIndicator(
+                              value: (doneChecklist / 18).clamp(0.1, 1.0),
+                              minHeight: 4.5,
+                              backgroundColor: OceanicColors.blueSoft,
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                OceanicColors.primary,
+                              ),
+                            ),
                           ),
-                          const _ReadinessMiniRow(
-                            'Kondisi mesin',
-                            'Diperiksa 4 Des · Baik',
+                          const SizedBox(height: 12),
+                          const _ReadinessRow(
+                            icon: Icons.support_rounded,
+                            title: 'Alat keselamatan',
+                            subtitle: 'Pelampung, sekoci, EPIRB',
                           ),
-                          const _ReadinessMiniRow(
-                            'BBM, es, dan air',
-                            '1.200 L · 3 ton · 400 L',
+                          const _ReadinessRow(
+                            icon: Icons.settings_outlined,
+                            title: 'Kondisi mesin',
+                            subtitle: 'Diperiksa 4 Des · Baik',
                           ),
-                          const _ReadinessMiniRow(
-                            'Kru & dokumen kapal',
-                            '6/6 hadir · SIPI berlaku',
+                          const _ReadinessRow(
+                            icon: Icons.local_gas_station_outlined,
+                            title: 'BBM, es, dan air',
+                            subtitle: '1.200 L · 3 ton · 400 L',
+                          ),
+                          const _ReadinessRow(
+                            icon: Icons.person_outline_rounded,
+                            title: 'Kru lengkap',
+                            subtitle: '6 dari 6 hadir',
+                          ),
+                          const _ReadinessRow(
+                            icon: Icons.description_outlined,
+                            title: 'Dokumen kapal',
+                            subtitle: 'SIPI dan sertifikat berlaku',
+                            showDivider: false,
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 14),
 
-                    // QR Laik Laut card.
+                    // QR Laik Laut card (Image 4 blurred QR locked preview).
                     OceanicCard(
-                      color: permit == PermitStatus.disetujui
-                          ? OceanicColors.greenSoft
-                          : const Color(0xFFF8FAFC),
-                      borderColor: permit == PermitStatus.disetujui
-                          ? OceanicColors.greenBorder
-                          : OceanicColors.border,
                       onTap: () => context.push(
                         permit == PermitStatus.disetujui
                             ? '/izin/qr'
                             : '/izin/status',
                       ),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: permit == PermitStatus.disetujui
-                                  ? OceanicColors.greenBg
-                                  : Colors.white,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: permit == PermitStatus.disetujui
-                                    ? OceanicColors.greenBorder
-                                    : OceanicColors.borderStrong,
-                              ),
+                          const Text(
+                            'QR Laik Laut',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: OceanicColors.textDark,
                             ),
-                            child: Icon(
+                          ),
+                          const SizedBox(height: 2),
+                          const Text(
+                            'Ditunjukkan ke petugas saat keluar pelabuhan',
+                            style: TextStyle(
+                              fontSize: 11.2,
+                              color: OceanicColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
                               permit == PermitStatus.disetujui
-                                  ? Icons.qr_code_2_rounded
-                                  : Icons.lock_outline_rounded,
-                              color: permit == PermitStatus.disetujui
-                                  ? OceanicColors.greenDark
-                                  : OceanicColors.textSecondary,
-                              size: 26,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  permit == PermitStatus.disetujui
-                                      ? 'QR Laik Laut Aktif'
-                                      : 'QR Laik Laut Terkunci',
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: permit == PermitStatus.disetujui
-                                        ? OceanicColors.greenDark
-                                        : OceanicColors.navy,
-                                  ),
+                                  ? Container(
+                                      width: 80,
+                                      height: 80,
+                                      decoration: BoxDecoration(
+                                        color: OceanicColors.greenBg,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: OceanicColors.greenBorder,
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.qr_code_2_rounded,
+                                        size: 52,
+                                        color: OceanicColors.greenDark,
+                                      ),
+                                    )
+                                  : const BlurredQrPreviewBox(size: 80),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      permit == PermitStatus.disetujui
+                                          ? 'Aktif · Siap Dipindai'
+                                          : 'Terkunci',
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: permit == PermitStatus.disetujui
+                                            ? OceanicColors.greenDark
+                                            : OceanicColors.navy,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      permit == PermitStatus.disetujui
+                                          ? 'SPB-2026-089 telah terbit. Ketuk untuk membuka QR.'
+                                          : 'Terbuka otomatis setelah admin menyetujui izin berlayar.',
+                                      style: const TextStyle(
+                                        fontSize: 11.2,
+                                        color: OceanicColors.textSecondary,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    OceanicPill(
+                                      label: permit == PermitStatus.disetujui
+                                          ? 'Siap berlayar'
+                                          : 'Estimasi < 2 jam',
+                                      backgroundColor:
+                                          permit == PermitStatus.disetujui
+                                              ? OceanicColors.greenBg
+                                              : OceanicColors.amberBg,
+                                      foregroundColor:
+                                          permit == PermitStatus.disetujui
+                                              ? OceanicColors.greenDark
+                                              : OceanicColors.amberDark,
+                                      fontSize: 10,
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  permit == PermitStatus.disetujui
-                                      ? 'Ketuk untuk menunjukkan ke petugas dermaga.'
-                                      : 'Terbuka otomatis setelah admin menyetujui izin berlayar.',
-                                  style: const TextStyle(
-                                    fontSize: 11.2,
-                                    color: OceanicColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Icon(
-                            Icons.chevron_right_rounded,
-                            color: OceanicColors.textSecondary,
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -360,24 +472,29 @@ class VoyageScreen extends StatelessWidget {
                           : 'Lihat Status Izin',
                       icon: permit == PermitStatus.disetujui
                           ? Icons.qr_code_2_rounded
-                          : Icons.assignment_outlined,
+                          : Icons.verified_user_outlined,
                       onPressed: () => context.push(
                         permit == PermitStatus.disetujui
                             ? '/izin/qr'
                             : '/izin/status',
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    OceanicSecondaryButton(
-                      label: 'Lihat Ringkasan 6 Tangki & Aset',
-                      icon: Icons.set_meal_outlined,
-                      onPressed: () => context.push('/tangkapan-ringkasan'),
-                    ),
-                    const SizedBox(height: 10),
-                    OceanicSecondaryButton(
-                      label: 'Buka Penugasan Jadwal (JDW-2612)',
-                      icon: Icons.calendar_month_outlined,
-                      onPressed: () => context.push('/pelayaran/jadwal'),
+                    const SizedBox(height: 12),
+                    Center(
+                      child: GestureDetector(
+                        onTap: () => showOceanicSnack(
+                          context,
+                          'Pengajuan izin dapat dibatalkan melalui halaman Status Izin.',
+                        ),
+                        child: const Text(
+                          'Batalkan pengajuan',
+                          style: TextStyle(
+                            fontSize: 12.2,
+                            fontWeight: FontWeight.w700,
+                            color: OceanicColors.textDark,
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -388,10 +505,18 @@ class VoyageScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _hairline() {
+    return Container(
+      width: 1,
+      height: 26,
+      color: Colors.white.withValues(alpha: 0.24),
+    );
+  }
 }
 
-class _VoyageStat extends StatelessWidget {
-  const _VoyageStat(this.value, this.label);
+class _VoyageMetric extends StatelessWidget {
+  const _VoyageMetric(this.value, this.label);
 
   final String value;
   final String label;
@@ -399,41 +524,35 @@ class _VoyageStat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: OceanicColors.navyDeep.withValues(alpha: 0.34),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w700,
-              ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13.8,
+              fontWeight: FontWeight.w800,
             ),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Color(0xFFBFDBFE),
-                fontSize: 10,
-              ),
+          ),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFFDBEAFE),
+              fontSize: 10,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
+enum _StepState { done, active, failed, locked }
+
 class _StageStep extends StatelessWidget {
   const _StageStep({
     required this.label,
-    required this.done,
-    required this.failed,
+    required this.state,
     this.isFirst = false,
     this.isLast = false,
     this.leftColor = OceanicColors.primary,
@@ -442,8 +561,7 @@ class _StageStep extends StatelessWidget {
   });
 
   final String label;
-  final bool done;
-  final bool failed;
+  final _StepState state;
   final bool isFirst;
   final bool isLast;
   final Color leftColor;
@@ -452,16 +570,85 @@ class _StageStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = failed
-        ? OceanicColors.red
-        : done
-            ? OceanicColors.primary
-            : const Color(0xFFE2E8F0);
-    final icon = failed
-        ? Icons.close_rounded
-        : done
-            ? Icons.check_rounded
-            : Icons.circle;
+    Widget node;
+    if (state == _StepState.active) {
+      node = Container(
+        key: circleKey,
+        width: 32,
+        height: 32,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: OceanicColors.primary, width: 2.6),
+        ),
+        child: Container(
+          width: 10,
+          height: 10,
+          decoration: const BoxDecoration(
+            color: OceanicColors.primary,
+            shape: BoxShape.circle,
+          ),
+        ),
+      );
+    } else if (state == _StepState.failed) {
+      node = Container(
+        key: circleKey,
+        width: 32,
+        height: 32,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          color: OceanicColors.redBg,
+          shape: BoxShape.circle,
+        ),
+        child: Container(
+          width: 26,
+          height: 26,
+          decoration: const BoxDecoration(
+            color: OceanicColors.red,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.close_rounded, size: 15, color: Colors.white),
+        ),
+      );
+    } else if (state == _StepState.done) {
+      node = Container(
+        key: circleKey,
+        width: 32,
+        height: 32,
+        alignment: Alignment.center,
+        child: Container(
+          width: 28,
+          height: 28,
+          decoration: const BoxDecoration(
+            color: OceanicColors.primary,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+        ),
+      );
+    } else {
+      node = Container(
+        key: circleKey,
+        width: 32,
+        height: 32,
+        alignment: Alignment.center,
+        child: Container(
+          width: 28,
+          height: 28,
+          decoration: const BoxDecoration(
+            color: Color(0xFFEEF2F6),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.lock_outline_rounded,
+            size: 14,
+            color: OceanicColors.textMuted,
+          ),
+        ),
+      );
+    }
+
     return Expanded(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -477,28 +664,7 @@ class _StageStep extends StatelessWidget {
                     color: isFirst ? Colors.transparent : leftColor,
                   ),
                 ),
-                Container(
-                  key: circleKey,
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: failed ? OceanicColors.redBg : Colors.transparent,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-                    child: Icon(
-                      icon,
-                      size: done || failed ? 15 : 8,
-                      color: done || failed
-                          ? Colors.white
-                          : OceanicColors.textLight,
-                    ),
-                  ),
-                ),
+                node,
                 Expanded(
                   child: Container(
                     height: 2.5,
@@ -512,14 +678,17 @@ class _StageStep extends StatelessWidget {
           Text(
             label,
             textAlign: TextAlign.center,
+            maxLines: 2,
             style: TextStyle(
-              fontSize: 10,
-              fontWeight: done || failed ? FontWeight.w700 : FontWeight.w500,
-              color: failed
+              fontSize: 9.8,
+              fontWeight: state == _StepState.locked
+                  ? FontWeight.w500
+                  : FontWeight.w700,
+              color: state == _StepState.failed
                   ? OceanicColors.red
-                  : done
-                      ? OceanicColors.navy
-                      : OceanicColors.textMuted,
+                  : state == _StepState.locked
+                      ? OceanicColors.textMuted
+                      : OceanicColors.navy,
               height: 1.2,
             ),
           ),
@@ -529,46 +698,77 @@ class _StageStep extends StatelessWidget {
   }
 }
 
-class _ReadinessMiniRow extends StatelessWidget {
-  const _ReadinessMiniRow(this.label, this.value);
+class _ReadinessRow extends StatelessWidget {
+  const _ReadinessRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.showDivider = true,
+  });
 
-  final String label;
-  final String value;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 7),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.check_circle_rounded,
-            size: 16,
-            color: OceanicColors.green,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: OceanicColors.textPrimary,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11.2,
-                color: OceanicColors.textSecondary,
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEEF4FC),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(icon, size: 18, color: OceanicColors.navy),
               ),
-            ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 12.2,
+                        fontWeight: FontWeight.w700,
+                        color: OceanicColors.textDark,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 10.6,
+                        color: OceanicColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                width: 24,
+                height: 24,
+                decoration: const BoxDecoration(
+                  color: OceanicColors.greenBg,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.check_rounded,
+                  size: 14,
+                  color: OceanicColors.greenDark,
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+        if (showDivider) const Divider(height: 1, color: OceanicColors.divider),
+      ],
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app.dart';
 import '../../domain/models/oceanic_models.dart';
+import '../features/catch_tank/kru_catch_flow_screens.dart';
 import '../features/home/home_screen.dart';
 import '../features/logistics/logistics_screens.dart';
 import '../features/profile/profile_screens.dart';
@@ -33,6 +34,7 @@ class _OceanicMainTabsScreenState extends State<OceanicMainTabsScreen>
     RepaintBoundary(child: LogisticsScreen()),
     RepaintBoundary(child: HistoryScreen()),
     RepaintBoundary(child: ProfileScreen()),
+    RepaintBoundary(child: KruCatchOverviewScreen()),
   ];
 
   late final AnimationController _tabMotion;
@@ -128,7 +130,7 @@ class _OceanicMainTabsScreenState extends State<OceanicMainTabsScreen>
             bottom: navTotalHeight + 16,
             child: FloatingSosFab(
               onTap: () => context.push('/sos'),
-              showHoldHint: isKru,
+              showHoldHint: false,
               animatePulse: true,
             ),
           ),
@@ -175,9 +177,9 @@ class _OceanicBottomNavBar extends StatelessWidget {
     final items = isKru
         ? const [
             _NavItemData(0, 'Beranda', Icons.home_outlined, Icons.home_rounded),
+            _NavItemData(6, 'Tangkapan', Icons.set_meal_outlined, Icons.set_meal_rounded),
+            _NavItemData(-1, 'Peta', Icons.explore_outlined, Icons.explore_rounded, isCenter: true),
             _NavItemData(3, 'Logistik', Icons.inventory_2_outlined, Icons.inventory_2_rounded),
-            _NavItemData(-1, 'Tangkapan', Icons.add_rounded, Icons.add_rounded, isCenter: true),
-            _NavItemData(4, 'Riwayat', Icons.history_rounded, Icons.history_rounded),
             _NavItemData(5, 'Akun', Icons.person_outline_rounded, Icons.person_rounded),
           ]
         : const [
@@ -208,20 +210,7 @@ class _OceanicBottomNavBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: items.map((item) {
                 if (item.isCenter) {
-                  return Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(top: 34, bottom: bottomInset),
-                      child: Text(
-                        isKru ? item.label : '',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                          color: OceanicColors.textMuted,
-                        ),
-                      ),
-                    ),
-                  );
+                  return const Expanded(child: SizedBox.shrink());
                 }
                 final active = activeIndex == item.tabIndex;
                 return Expanded(
@@ -281,14 +270,14 @@ class _OceanicBottomNavBar extends StatelessWidget {
               }).toList(),
             ),
           ),
-          // Elevated center FAB.
+          // Elevated center navy Compass FAB (matches Images 2, 4, 8, 13, 14, 15).
           Positioned(
             top: 0,
             child: OceanicTapScale(
               pressedScale: 0.92,
-              onTap: () => context.push(isKru ? '/tangkapan-kru' : '/peta'),
+              onTap: () => context.push('/peta'),
               child: GestureDetector(
-                onTap: () => context.push(isKru ? '/tangkapan-kru' : '/peta'),
+                onTap: () => context.push('/peta'),
                 child: Container(
                   width: 60,
                   height: 60,
@@ -302,14 +291,14 @@ class _OceanicBottomNavBar extends StatelessWidget {
                     width: 50,
                     height: 50,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       shape: BoxShape.circle,
-                      color: isKru ? OceanicColors.primary : OceanicColors.navy,
+                      color: OceanicColors.navy,
                     ),
-                    child: Icon(
-                      isKru ? Icons.add_rounded : Icons.explore_rounded,
+                    child: const Icon(
+                      Icons.explore_outlined,
                       color: Colors.white,
-                      size: isKru ? 28 : 26,
+                      size: 26,
                     ),
                   ),
                 ),
