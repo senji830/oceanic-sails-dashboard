@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'brand_widgets.dart';
 import 'oceanic_motion.dart';
 import 'theme.dart';
 
@@ -11,20 +12,22 @@ class MaritimePageBg extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(gradient: OceanicGradients.pageBg),
+    final topInset = MediaQuery.paddingOf(context).top;
+    final headerHeight = topInset + 168.0;
+
+    return ColoredBox(
+      color: const Color(0xFFF7F9FC),
       child: Stack(
         children: [
           Positioned(
-            top: -54,
-            right: -54,
+            top: 0,
+            left: 0,
+            right: 0,
+            height: headerHeight,
             child: IgnorePointer(
-              child: Container(
-                width: 210,
-                height: 210,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(0xFFCFE2FF).withValues(alpha: 0.34),
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _OceanicWaveHeaderPainter(topInset: topInset),
                 ),
               ),
             ),
@@ -33,6 +36,119 @@ class MaritimePageBg extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _OceanicWaveHeaderPainter extends CustomPainter {
+  const _OceanicWaveHeaderPainter({required this.topInset});
+
+  final double topInset;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final y1 = topInset + 96.0;
+    final y2 = topInset + 148.0;
+
+    // Upper wave path separating icy sky-blue band from mid pale-blue band.
+    final upperWave = Path()
+      ..moveTo(0, y1 + 4)
+      ..cubicTo(
+        w * 0.14,
+        y1 - 12,
+        w * 0.34,
+        y1 + 10,
+        w * 0.48,
+        y1 - 8,
+      )
+      ..cubicTo(
+        w * 0.62,
+        y1 - 24,
+        w * 0.84,
+        y1 + 4,
+        w,
+        y1 - 18,
+      );
+
+    // Layer 2: Soft pale-blue mid wave flowing into #F7F9FC page background.
+    final midBand = Path()
+      ..moveTo(0, y1 - 2)
+      ..lineTo(w, y1 - 22)
+      ..lineTo(w, y2 - 6)
+      ..cubicTo(
+        w * 0.84,
+        y2 + 12,
+        w * 0.66,
+        y2 - 20,
+        w * 0.50,
+        y2 - 6,
+      )
+      ..cubicTo(
+        w * 0.30,
+        y2 + 10,
+        w * 0.14,
+        y2 - 14,
+        0,
+        y2 + 8,
+      )
+      ..close();
+    canvas.drawPath(midBand, Paint()..color = const Color(0xFFEAF2FC));
+
+    // Layer 1: Top icy sky-blue band (clipped so sun glow stays inside the sky).
+    final topBand = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w, 0)
+      ..lineTo(w, y1 - 18)
+      ..cubicTo(
+        w * 0.84,
+        y1 + 4,
+        w * 0.62,
+        y1 - 24,
+        w * 0.48,
+        y1 - 8,
+      )
+      ..cubicTo(
+        w * 0.34,
+        y1 + 10,
+        w * 0.14,
+        y1 - 12,
+        0,
+        y1 + 4,
+      )
+      ..close();
+
+    canvas.save();
+    canvas.clipPath(topBand);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, y1 + 30),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFD6EAF7), Color(0xFFDFEFF9)],
+        ).createShader(Rect.fromLTWH(0, 0, w, y1 + 30)),
+    );
+    // Soft translucent white sun circle in the top-right corner.
+    canvas.drawCircle(
+      Offset(w * 0.86, topInset + 18),
+      w * 0.165,
+      Paint()..color = Colors.white.withValues(alpha: 0.60),
+    );
+    canvas.restore();
+
+    // Subtle crisp steel-blue accent line along upper wave crest.
+    canvas.drawPath(
+      upperWave,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..color = const Color(0xFFB5CCE4),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _OceanicWaveHeaderPainter oldDelegate) {
+    return oldDelegate.topInset != topInset;
   }
 }
 
@@ -55,69 +171,82 @@ class OceanicHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      padding: EdgeInsets.fromLTRB(20, showBack ? 14 : 10, 20, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (showBack) ...[
-            Material(
-              color: Colors.white,
-              shape: const CircleBorder(),
-              elevation: 0,
-              child: InkWell(
-                onTap: onBack ?? () => context.canPop() ? context.pop() : context.go('/beranda'),
-                customBorder: const CircleBorder(),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: OceanicColors.border),
-                    boxShadow: OceanicShadows.soft,
-                  ),
-                  child: const Icon(
-                    Icons.chevron_left_rounded,
-                    color: OceanicColors.navy,
-                    size: 24,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
+          if (!showBack) ...[
+            const OceanicHeaderWordmark(height: 21, white: false),
+            const SizedBox(height: 8),
           ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: showBack ? 17 : 21,
-                    fontWeight: FontWeight.w700,
-                    color: OceanicColors.navy,
-                    height: 1.2,
-                  ),
-                ),
-                if (subtitle != null && subtitle!.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: OceanicColors.textSecondary,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (showBack) ...[
+                Material(
+                  color: Colors.white,
+                  shape: const CircleBorder(),
+                  elevation: 0,
+                  child: InkWell(
+                    onTap: onBack ??
+                        () => context.canPop()
+                            ? context.pop()
+                            : context.go('/beranda'),
+                    customBorder: const CircleBorder(),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: OceanicColors.border),
+                        boxShadow: OceanicShadows.soft,
+                      ),
+                      child: const Icon(
+                        Icons.chevron_left_rounded,
+                        color: OceanicColors.navy,
+                        size: 24,
+                      ),
                     ),
                   ),
-                ],
+                ),
+                const SizedBox(width: 12),
               ],
-            ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: showBack ? 17 : 21,
+                        fontWeight: FontWeight.w700,
+                        color: OceanicColors.navy,
+                        height: 1.2,
+                      ),
+                    ),
+                    if (subtitle != null && subtitle!.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: OceanicColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[
+                const SizedBox(width: 8),
+                trailing!,
+              ],
+            ],
           ),
-          if (trailing != null) ...[
-            const SizedBox(width: 8),
-            trailing!,
-          ],
         ],
       ),
     );

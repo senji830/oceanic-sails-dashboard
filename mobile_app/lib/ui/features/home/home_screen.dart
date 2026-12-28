@@ -5,6 +5,7 @@ import '../../../app.dart';
 import '../../../data/seed_data.dart';
 import '../../../domain/models/oceanic_models.dart';
 import '../../core/app_widgets.dart';
+import '../../core/brand_widgets.dart';
 import '../../core/oceanic_motion.dart';
 import '../../core/theme.dart';
 
@@ -21,10 +22,13 @@ class HomeScreen extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 96),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 96),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Oceanic Sails blue wordmark inside the wavy sky header band.
+              const OceanicHeaderWordmark(height: 22, white: false),
+              const SizedBox(height: 10),
               // Top Identity Bar + Notification Bell.
               Row(
                 children: [
