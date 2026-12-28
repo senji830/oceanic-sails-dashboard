@@ -10,8 +10,8 @@ class StaggeredEntrance extends StatefulWidget {
     super.key,
     required this.child,
     this.index = 0,
-    this.duration = const Duration(milliseconds: 380),
-    this.offsetY = 14,
+    this.duration = const Duration(milliseconds: 260),
+    this.offsetY = 10,
   });
 
   final Widget child;
@@ -56,7 +56,7 @@ class _StaggeredEntranceState extends State<StaggeredEntrance>
       _controller.value = 1.0;
       return;
     }
-    final delayMs = (widget.index * 55).clamp(0, 360);
+    final delayMs = (widget.index * 35).clamp(0, 140);
     if (delayMs == 0) {
       _controller.forward();
     } else {
@@ -179,33 +179,35 @@ class _OceanicPulseRingState extends State<OceanicPulseRing>
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: widget.size,
-      height: widget.size,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          AnimatedBuilder(
-            animation: _controller,
-            builder: (context, _) {
-              final t = _controller.value;
-              final scale = 0.72 + (t * 0.42);
-              final alpha = ((1 - t) * 0.36).clamp(0.0, 0.36);
-              return Transform.scale(
-                scale: scale,
-                child: Container(
-                  width: widget.size,
-                  height: widget.size,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: widget.color.withValues(alpha: alpha),
+    return RepaintBoundary(
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            AnimatedBuilder(
+              animation: _controller,
+              builder: (context, _) {
+                final t = _controller.value;
+                final scale = 0.72 + (t * 0.42);
+                final alpha = ((1 - t) * 0.36).clamp(0.0, 0.36);
+                return Transform.scale(
+                  scale: scale,
+                  child: Container(
+                    width: widget.size,
+                    height: widget.size,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: widget.color.withValues(alpha: alpha),
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-          widget.child,
-        ],
+                );
+              },
+            ),
+            widget.child,
+          ],
+        ),
       ),
     );
   }
@@ -219,8 +221,8 @@ CustomTransitionPage<void> oceanicPage({
   return CustomTransitionPage<void>(
     key: state.pageKey,
     child: child,
-    transitionDuration: const Duration(milliseconds: 240),
-    reverseTransitionDuration: const Duration(milliseconds: 200),
+    transitionDuration: const Duration(milliseconds: 150),
+    reverseTransitionDuration: const Duration(milliseconds: 130),
     transitionsBuilder: (context, animation, secondaryAnimation, pageChild) {
       if (MediaQuery.disableAnimationsOf(context)) return pageChild;
       final curved = CurvedAnimation(

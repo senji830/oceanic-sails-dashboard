@@ -44,10 +44,11 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
     return Scaffold(
       backgroundColor: OceanicColors.seaTop,
       body: Stack(
+        fit: StackFit.expand,
         children: [
-          // Interactive zoom/pan maritime map.
+          // Interactive zoom/pan maritime map extending smoothly behind rounded sheet.
           Positioned.fill(
-            bottom: 240,
+            bottom: 180,
             child: InteractiveViewer(
               transformationController: _transformController,
               minScale: 0.9,
@@ -172,6 +173,29 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                             label: 'Bersandar',
                             active: mode == MapMode.bersandar,
                             onTap: () => store.setMapMode(MapMode.bersandar),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color:
+                                  OceanicColors.navyDeep.withValues(alpha: 0.7),
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.2),
+                              ),
+                            ),
+                            child: const Text(
+                              'WPPNRI 573 · Cilacap',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFFDBEAFE),
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -375,7 +399,6 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                     ] else ...[
                       // Route progress bar.
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text(
                             'Cilacap',
@@ -385,16 +408,23 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                               color: OceanicColors.navy,
                             ),
                           ),
-                          Text(
-                            mode == MapMode.bersandar
-                                ? 'Sabtu, 5 Des · 05.30'
-                                : '66% perjalanan · sisa 19 km',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: OceanicColors.textSecondary,
-                              fontWeight: FontWeight.w600,
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              mode == MapMode.bersandar
+                                  ? 'Sabtu, 5 Des · 05.30'
+                                  : '66% perjalanan · sisa 19 km',
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: OceanicColors.textSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
+                          const SizedBox(width: 8),
                           const Text(
                             'Zona A',
                             style: TextStyle(
@@ -531,9 +561,10 @@ class _MapCircleControl extends StatelessWidget {
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.16),
+          color: OceanicColors.navyDeep.withValues(alpha: 0.78),
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+          boxShadow: OceanicShadows.soft,
         ),
         child: Icon(icon, color: Colors.white, size: 20),
       ),

@@ -57,44 +57,62 @@ GoRouter createAppRouter() {
         ),
       ),
 
-      // Persistent Shell (Bottom Nav + Floating SOS)
-      ShellRoute(
-        builder: (context, state, child) {
+      // Persistent IndexedStack Shell (Instant tab switching, state preserved)
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
           return OceanicMobileShell(
             currentPath: state.uri.path,
-            child: child,
+            child: navigationShell,
           );
         },
-        routes: [
-          GoRoute(
-            path: '/beranda',
-            pageBuilder: (context, state) =>
-                oceanicPage(state: state, child: const HomeScreen()),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/beranda',
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/pelayaran',
-            pageBuilder: (context, state) =>
-                oceanicPage(state: state, child: const VoyageScreen()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/pelayaran',
+                builder: (context, state) => const VoyageScreen(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/laporan',
-            pageBuilder: (context, state) =>
-                oceanicPage(state: state, child: const ReportsListScreen()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/laporan',
+                builder: (context, state) => const ReportsListScreen(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/logistik',
-            pageBuilder: (context, state) =>
-                oceanicPage(state: state, child: const LogisticsScreen()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/logistik',
+                builder: (context, state) => const LogisticsScreen(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/riwayat',
-            pageBuilder: (context, state) =>
-                oceanicPage(state: state, child: const HistoryScreen()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/riwayat',
+                builder: (context, state) => const HistoryScreen(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/akun',
-            pageBuilder: (context, state) =>
-                oceanicPage(state: state, child: const ProfileScreen()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/akun',
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
           ),
         ],
       ),

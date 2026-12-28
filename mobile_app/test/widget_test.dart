@@ -156,5 +156,15 @@ void main() {
     await tester.tap(find.text('Lihat QR Code Laik Laut'));
     await _settle(tester, 10);
     expect(find.text('QR CODE LAIK LAUT'), findsOneWidget);
+
+    // Verify Live Map renders Peta.png backdrop & WPPNRI 573 badge cleanly.
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded).first);
+    await _settle(tester, 6);
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded).first);
+    await _settle(tester, 6);
+    await tester.tap(find.byIcon(Icons.explore_rounded).first);
+    await _settle(tester, 8);
+    expect(find.text('WPPNRI 573 · Cilacap'), findsOneWidget);
+    expect(find.text('MA-02 · Sinyal kuat'), findsOneWidget);
   });
 }
