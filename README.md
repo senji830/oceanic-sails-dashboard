@@ -335,5 +335,6 @@ npm run start
 
 
 ## ini adalah demo
-yap ini adalah demo web dashboard alias proyek untuk keperluan tugas
-data yang digunakan saat ini adalah dummy karena host dan kru belum memungkinkan untuk mendapatkan data asli untuk keperluan hal besar
+yap ini adalah demo web dashboard alias proyek untuk keperluan tugas!
+data yang digunakan saat ini adalah dummy karena host dan kru belum memungkinkan untuk mendapatkan data asli untuk keperluan hal besar.
+tentu saja semua data itu Dummy!!!
