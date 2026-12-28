@@ -21,7 +21,7 @@ class ProfileScreen extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 36),
+          padding: const EdgeInsets.only(bottom: 96),
           child: Column(
             children: [
               // Curved Hero Profile Header.

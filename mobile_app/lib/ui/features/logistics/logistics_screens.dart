@@ -42,7 +42,7 @@ class LogisticsScreen extends StatelessWidget {
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
                 child: Column(
                   children: [
                     // Card 1: Stok Perbekalan with steppers.
@@ -747,7 +747,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

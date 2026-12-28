@@ -49,7 +49,7 @@ class VoyageScreen extends StatelessWidget {
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -169,19 +169,47 @@ class VoyageScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 14),
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _StageStep('Ceklis', true, false),
-                              _StageStep('Ajukan\nIzin', true, false),
-                              _StageStep(
-                                'Persetujuan',
-                                permit == PermitStatus.disetujui,
-                                permit == PermitStatus.ditolak,
+                              const _StageStep(
+                                label: 'Ceklis',
+                                done: true,
+                                failed: false,
+                                isFirst: true,
+                                circleKey: ValueKey('stage_circle_0'),
                               ),
                               _StageStep(
-                                'QR Laik\nLaut',
-                                permit == PermitStatus.disetujui,
-                                false,
+                                label: 'Ajukan\nIzin',
+                                done: true,
+                                failed: false,
+                                rightColor: permit == PermitStatus.ditolak
+                                    ? OceanicColors.red
+                                    : OceanicColors.primary,
+                                circleKey: const ValueKey('stage_circle_1'),
+                              ),
+                              _StageStep(
+                                label: 'Persetujuan',
+                                done: permit == PermitStatus.disetujui,
+                                failed: permit == PermitStatus.ditolak,
+                                leftColor: permit == PermitStatus.disetujui
+                                    ? OceanicColors.primary
+                                    : permit == PermitStatus.ditolak
+                                        ? OceanicColors.red
+                                        : const Color(0xFFE2E8F0),
+                                rightColor: permit == PermitStatus.disetujui
+                                    ? OceanicColors.primary
+                                    : const Color(0xFFE2E8F0),
+                                circleKey: const ValueKey('stage_circle_2'),
+                              ),
+                              _StageStep(
+                                label: 'QR Laik\nLaut',
+                                done: permit == PermitStatus.disetujui,
+                                failed: false,
                                 isLast: true,
+                                leftColor: permit == PermitStatus.disetujui
+                                    ? OceanicColors.primary
+                                    : const Color(0xFFE2E8F0),
+                                circleKey: const ValueKey('stage_circle_3'),
                               ),
                             ],
                           ),
@@ -394,12 +422,25 @@ class _VoyageStat extends StatelessWidget {
 }
 
 class _StageStep extends StatelessWidget {
-  const _StageStep(this.label, this.done, this.failed, {this.isLast = false});
+  const _StageStep({
+    required this.label,
+    required this.done,
+    required this.failed,
+    this.isFirst = false,
+    this.isLast = false,
+    this.leftColor = OceanicColors.primary,
+    this.rightColor = OceanicColors.primary,
+    this.circleKey,
+  });
 
   final String label;
   final bool done;
   final bool failed;
+  final bool isFirst;
   final bool isLast;
+  final Color leftColor;
+  final Color rightColor;
+  final Key? circleKey;
 
   @override
   Widget build(BuildContext context) {
@@ -415,38 +456,39 @@ class _StageStep extends StatelessWidget {
             : Icons.circle;
     return Expanded(
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  height: 2.5,
-                  color: done || failed
-                      ? OceanicColors.primary
-                      : const Color(0xFFE2E8F0),
+          SizedBox(
+            height: 26,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 2.5,
+                    color: isFirst ? Colors.transparent : leftColor,
+                  ),
                 ),
-              ),
-              Container(
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-                child: Icon(
-                  icon,
-                  size: done || failed ? 15 : 8,
-                  color: done || failed ? Colors.white : OceanicColors.textLight,
+                Container(
+                  key: circleKey,
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+                  child: Icon(
+                    icon,
+                    size: done || failed ? 15 : 8,
+                    color:
+                        done || failed ? Colors.white : OceanicColors.textLight,
+                  ),
                 ),
-              ),
-              Expanded(
-                child: Container(
-                  height: 2.5,
-                  color: isLast
-                      ? Colors.transparent
-                      : done
-                          ? OceanicColors.primary
-                          : const Color(0xFFE2E8F0),
+                Expanded(
+                  child: Container(
+                    height: 2.5,
+                    color: isLast ? Colors.transparent : rightColor,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 6),
           Text(

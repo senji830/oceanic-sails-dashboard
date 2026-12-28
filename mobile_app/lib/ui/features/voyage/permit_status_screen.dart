@@ -176,7 +176,9 @@ class PermitStatusScreen extends StatelessWidget {
                                         Text(
                                           isRejected
                                               ? 'Ditinjau Oleh'
-                                              : 'Estimasi',
+                                              : isApproved
+                                                  ? 'No. SPB'
+                                                  : 'Estimasi',
                                           style: const TextStyle(
                                             color: Colors.white70,
                                             fontSize: 10,
@@ -186,7 +188,7 @@ class PermitStatusScreen extends StatelessWidget {
                                           isRejected
                                               ? 'Admin Sari'
                                               : isApproved
-                                                  ? 'Selesai'
+                                                  ? 'SPB-2026-089'
                                                   : '< 2 jam',
                                           style: const TextStyle(
                                             color: Colors.white,
@@ -220,18 +222,39 @@ class PermitStatusScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 14),
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const _PermitStep('Diajukan', true, false),
-                                const _PermitStep('Ditinjau\nadmin', true, false),
+                                const _PermitStep(
+                                  label: 'Diajukan',
+                                  done: true,
+                                  failed: false,
+                                  isFirst: true,
+                                  circleKey: ValueKey('permit_circle_0'),
+                                ),
                                 _PermitStep(
-                                  isRejected
+                                  label: 'Ditinjau\nadmin',
+                                  done: true,
+                                  failed: false,
+                                  rightColor: isRejected
+                                      ? OceanicColors.red
+                                      : OceanicColors.primary,
+                                  circleKey: const ValueKey('permit_circle_1'),
+                                ),
+                                _PermitStep(
+                                  label: isRejected
                                       ? 'Ditolak'
                                       : isApproved
                                           ? 'Disetujui'
                                           : 'Keputusan',
-                                  isApproved,
-                                  isRejected,
+                                  done: isApproved,
+                                  failed: isRejected,
                                   isLast: true,
+                                  leftColor: isRejected
+                                      ? OceanicColors.red
+                                      : isApproved
+                                          ? OceanicColors.primary
+                                          : OceanicColors.borderStrong,
+                                  circleKey: const ValueKey('permit_circle_2'),
                                 ),
                               ],
                             ),
@@ -319,11 +342,11 @@ class PermitStatusScreen extends StatelessWidget {
                       ],
 
                       // Summary Card.
-                      const OceanicCard(
+                      OceanicCard(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            const Text(
                               'Ringkasan Pengajuan',
                               style: TextStyle(
                                 fontSize: 14,
@@ -331,26 +354,30 @@ class PermitStatusScreen extends StatelessWidget {
                                 color: OceanicColors.textPrimary,
                               ),
                             ),
-                            SizedBox(height: 6),
-                            InfoKeyValueRow(
+                            const SizedBox(height: 6),
+                            const InfoKeyValueRow(
                               label: 'Kapal',
                               value: 'KM Samudra Jaya',
                             ),
-                            InfoKeyValueRow(
+                            const InfoKeyValueRow(
                               label: 'Rencana Berangkat',
                               value: 'Sabtu, 5 Des · 05.30',
                             ),
-                            InfoKeyValueRow(
+                            const InfoKeyValueRow(
                               label: 'Tujuan',
                               value: 'Zona Tangkap A',
                             ),
-                            InfoKeyValueRow(
+                            const InfoKeyValueRow(
                               label: 'Awak & Perbekalan',
                               value: '6 Kru · BBM 1.200 L',
                             ),
                             InfoKeyValueRow(
-                              label: 'Waktu Keputusan',
-                              value: '26 Des · 17.15 WIB',
+                              label: (isApproved || isRejected)
+                                  ? 'Waktu Keputusan'
+                                  : 'Waktu Pengajuan',
+                              value: (isApproved || isRejected)
+                                  ? '26 Des · 17.15 WIB'
+                                  : '26 Des · 15.30 WIB',
                               showDivider: false,
                             ),
                           ],
@@ -450,63 +477,73 @@ class _StateTab extends StatelessWidget {
 }
 
 class _PermitStep extends StatelessWidget {
-  const _PermitStep(
-    this.label,
-    this.done,
-    this.failed, {
+  const _PermitStep({
+    required this.label,
+    required this.done,
+    required this.failed,
+    this.isFirst = false,
     this.isLast = false,
+    this.leftColor = OceanicColors.primary,
+    this.rightColor = OceanicColors.primary,
+    this.circleKey,
   });
 
   final String label;
   final bool done;
   final bool failed;
+  final bool isFirst;
   final bool isLast;
+  final Color leftColor;
+  final Color rightColor;
+  final Key? circleKey;
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  height: 2.5,
-                  color: failed
-                      ? OceanicColors.red
-                      : done
-                          ? OceanicColors.primary
-                          : OceanicColors.borderStrong,
+          SizedBox(
+            height: 30,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 2.5,
+                    color: isFirst ? Colors.transparent : leftColor,
+                  ),
                 ),
-              ),
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: failed
-                      ? OceanicColors.red
-                      : done
-                          ? OceanicColors.primary
-                          : OceanicColors.borderStrong,
-                  shape: BoxShape.circle,
+                Container(
+                  key: circleKey,
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: failed
+                        ? OceanicColors.red
+                        : done
+                            ? OceanicColors.primary
+                            : OceanicColors.borderStrong,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    failed
+                        ? Icons.close_rounded
+                        : done
+                            ? Icons.check_rounded
+                            : Icons.hourglass_bottom_rounded,
+                    color: Colors.white,
+                    size: 16,
+                  ),
                 ),
-                child: Icon(
-                  failed
-                      ? Icons.close_rounded
-                      : done
-                          ? Icons.check_rounded
-                          : Icons.hourglass_bottom_rounded,
-                  color: Colors.white,
-                  size: 16,
+                Expanded(
+                  child: Container(
+                    height: 2.5,
+                    color: isLast ? Colors.transparent : rightColor,
+                  ),
                 ),
-              ),
-              Expanded(
-                child: Container(
-                  height: 2.5,
-                  color: isLast ? Colors.transparent : OceanicColors.primary,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -516,6 +553,7 @@ class _PermitStep extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.w600,
               color: failed ? OceanicColors.red : OceanicColors.textPrimary,
+              height: 1.2,
             ),
           ),
         ],

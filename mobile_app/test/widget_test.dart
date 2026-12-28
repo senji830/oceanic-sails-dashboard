@@ -119,18 +119,39 @@ void main() {
     await _settle(tester, 10);
     expect(find.text('PELAYARAN BERIKUTNYA'), findsOneWidget);
 
+    // Assert all 4 departure stage step circles lie on the exact same horizontal line.
+    final stageYs = List.generate(
+      4,
+      (i) => tester.getCenter(find.byKey(ValueKey('stage_circle_$i'))).dy,
+    );
+    for (final y in stageYs.skip(1)) {
+      expect((y - stageYs.first).abs(), lessThan(0.5));
+    }
+
     await tester.ensureVisible(find.text('Lihat Status Izin'));
     await tester.tap(find.text('Lihat Status Izin'));
     await _settle(tester, 10);
     expect(find.text('IZN-2026-1226-018'), findsOneWidget);
+    expect(find.text('Waktu Pengajuan'), findsOneWidget);
+
+    // Assert all 3 permit status step circles lie on the exact same horizontal line.
+    final permitYs = List.generate(
+      3,
+      (i) => tester.getCenter(find.byKey(ValueKey('permit_circle_$i'))).dy,
+    );
+    for (final y in permitYs.skip(1)) {
+      expect((y - permitYs.first).abs(), lessThan(0.5));
+    }
 
     await tester.ensureVisible(find.text('Ditolak'));
     await tester.tap(find.text('Ditolak'));
     await _settle(tester, 10);
     expect(find.text('Izin Berlayar Ditolak'), findsOneWidget);
+    expect(find.text('Waktu Keputusan'), findsOneWidget);
 
     await tester.tap(find.text('Disetujui'));
     await _settle(tester, 10);
+    expect(find.text('No. SPB'), findsOneWidget);
     await tester.ensureVisible(find.text('Lihat QR Code Laik Laut'));
     await tester.tap(find.text('Lihat QR Code Laik Laut'));
     await _settle(tester, 10);
