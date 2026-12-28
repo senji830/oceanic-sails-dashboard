@@ -90,9 +90,17 @@ Akun seed demo mobile: Nahkoda **`555-001`** (`Budi Santoso`, `KM Samudra Jaya`)
 
 ## Video Demo
 
+### Aplikasi Mobile Flutter (Nahkoda & Kru)
+
+[![Tonton Video Demo Oceanic Sails Mobile Full Tour](https://drive.google.com/thumbnail?id=18wd9NMvk5TXNtwy17rw-YKOhhtTgYHpf&sz=w1200)](https://drive.google.com/file/d/18wd9NMvk5TXNtwy17rw-YKOhhtTgYHpf/view?usp=drivesdk)
+
+Klik gambar di atas atau tautan berikut untuk menonton tur lengkap aplikasi mobile: [oceanic-sails-mobile-full-tour.mp4 (Google Drive)](https://drive.google.com/file/d/18wd9NMvk5TXNtwy17rw-YKOhhtTgYHpf/view?usp=drivesdk)
+
+### Admin Web Dashboard
+
 [![Tonton Video Demo Oceanic Sails Full Tour](https://drive.google.com/thumbnail?id=1Fxy8gP6lF7r7cjlY0Nla97EkgMTuOQUX&sz=w1200)](https://drive.google.com/file/d/1Fxy8gP6lF7r7cjlY0Nla97EkgMTuOQUX/view?usp=drivesdk)
 
-Klik gambar di atas atau tautan berikut untuk menonton tur lengkap aplikasi: [oceanic-sails-full-tour.mp4 (Google Drive)](https://drive.google.com/file/d/1Fxy8gP6lF7r7cjlY0Nla97EkgMTuOQUX/view?usp=drivesdk)
+Klik gambar di atas atau tautan berikut untuk menonton tur lengkap aplikasi web dashboard: [oceanic-sails-full-tour.mp4 (Google Drive)](https://drive.google.com/file/d/1Fxy8gP6lF7r7cjlY0Nla97EkgMTuOQUX/view?usp=drivesdk)
 
 ---
 
@@ -100,19 +108,19 @@ Klik gambar di atas atau tautan berikut untuk menonton tur lengkap aplikasi: [oc
 
 ```text
 .
-â”œâ”€â”€ docs/                      # Dokumentasi teknis modular lengkap
-â”œâ”€â”€ dokumentasi.md             # Dokumentasi ringkas proyek
-â”œâ”€â”€ database/
-â”‚   â””â”€â”€ oceanic_sails_admin.sql    # Skema kanonik 24 tabel + seed awal
-â”œâ”€â”€ scripts/
-â”‚   â””â”€â”€ init-db.mjs            # Script setup & migrasi database otomatis
-â”œâ”€â”€ mobile_app/                # Aplikasi Flutter Mobile (Nahkoda & Kru, 38 rute, hardened Android)
-â”œâ”€â”€ public/ui/                 # Aset logo, wordmark, batik, radar, & ikon asli
-â””â”€â”€ src/
-    â”œâ”€â”€ proxy.ts               # Guard sesi halaman/API + CSRF Origin guard
-    â”œâ”€â”€ app/                   # Halaman App Router & API Route Handlers (/api/*, termasuk /api/mobile/*)
-    â”œâ”€â”€ components/            # Komponen UI bersama, peta/ilustrasi SVG, & store klien tersinkron API
-    â””â”€â”€ lib/                   # db.ts, auth.ts, mobile-auth.ts, security.ts, csv.ts, module-client.ts, tipe akun
+├── docs/                      # Dokumentasi teknis modular lengkap
+├── dokumentasi.md             # Dokumentasi ringkas proyek
+├── database/
+│   └── oceanic_sails_admin.sql    # Skema kanonik 24 tabel + seed awal
+├── scripts/
+│   └── init-db.mjs            # Script setup & migrasi database otomatis
+├── mobile_app/                # Aplikasi Flutter Mobile (Nahkoda & Kru, 38 rute, hardened Android)
+├── public/ui/                 # Aset logo, wordmark, batik, radar, & ikon asli
+└── src/
+    ├── proxy.ts               # Guard sesi halaman/API + CSRF Origin guard
+    ├── app/                   # Halaman App Router & API Route Handlers (/api/*, termasuk /api/mobile/*)
+    ├── components/            # Komponen UI bersama, peta/ilustrasi SVG, & store klien tersinkron API
+    └── lib/                   # db.ts, auth.ts, mobile-auth.ts, security.ts, csv.ts, module-client.ts, tipe akun
 ```
 
 ---
