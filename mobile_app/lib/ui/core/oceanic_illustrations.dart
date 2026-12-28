@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -443,6 +443,572 @@ class _TrawlerBannerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Transparent cutaway tank graphic with floating ice cubes & fish (Detail Tangki).
+class TankCutawayGraphic extends StatelessWidget {
+  const TankCutawayGraphic({
+    super.key,
+    required this.fillRatio,
+    required this.capacityLabel,
+    this.width = 132,
+    this.height = 178,
+  });
+
+  final double fillRatio;
+  final String capacityLabel;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = (fillRatio.clamp(0.0, 1.0) * 100).round();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: width,
+          height: height - 20,
+          child: CustomPaint(
+            painter: _TankCutawayPainter(
+              fillRatio: fillRatio.clamp(0.05, 0.92),
+              levelText: '$pct% terisi',
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          capacityLabel,
+          style: const TextStyle(
+            color: Color(0xFFDCEBFF),
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TankCutawayPainter extends CustomPainter {
+  const _TankCutawayPainter({
+    required this.fillRatio,
+    required this.levelText,
+  });
+
+  final double fillRatio;
+  final String levelText;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final bodyRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(10, 10, w - 20, h - 14),
+      const Radius.circular(18),
+    );
+
+    // Lid cap on top.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(w / 2, 7), width: w * 0.44, height: 8),
+        const Radius.circular(4),
+      ),
+      Paint()..color = Colors.white.withValues(alpha: 0.25),
+    );
+
+    // Translucent dark tank interior.
+    canvas.drawRRect(
+      bodyRect,
+      Paint()..color = OceanicColors.navyDeep.withValues(alpha: 0.34),
+    );
+
+    // Clipped water + ice + fish contents.
+    canvas.save();
+    canvas.clipRRect(bodyRect);
+
+    final innerTop = 10.0;
+    final innerH = h - 14.0;
+    final waterTopY = innerTop + innerH * (1 - fillRatio);
+
+    final waterPath = Path()
+      ..moveTo(10, waterTopY)
+      ..lineTo(w - 10, waterTopY)
+      ..lineTo(w - 10, h - 4)
+      ..lineTo(10, h - 4)
+      ..close();
+    canvas.drawPath(
+      waterPath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFF38BDF8).withValues(alpha: 0.85),
+            const Color(0xFF1D4ED8).withValues(alpha: 0.92),
+          ],
+        ).createShader(Rect.fromLTWH(10, waterTopY, w - 20, h - waterTopY)),
+    );
+
+    // Floating ice cubes near surface.
+    final icePaint = Paint()..color = Colors.white.withValues(alpha: 0.88);
+    final iceRects = [
+      Rect.fromLTWH(24, waterTopY - 8, 22, 20),
+      Rect.fromLTWH(56, waterTopY - 12, 24, 22),
+      Rect.fromLTWH(88, waterTopY - 6, 20, 18),
+    ];
+    for (final r in iceRects) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(r, const Radius.circular(5)),
+        icePaint,
+      );
+    }
+
+    // Two stylized white-blue fish resting near tank bottom.
+    _drawMiniFish(canvas, Offset(w * 0.36, h - 22), 20, flip: false);
+    _drawMiniFish(canvas, Offset(w * 0.64, h - 22), 20, flip: true);
+
+    canvas.restore();
+
+    // Dashed level marker extending slightly outside tank.
+    final dashPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.65)
+      ..strokeWidth = 1.1;
+    for (double x = 0; x < w; x += 8) {
+      canvas.drawLine(
+        Offset(x, waterTopY - 1),
+        Offset(math.min(x + 4, w), waterTopY - 1),
+        dashPaint,
+      );
+    }
+
+    // Level caption above dashed line.
+    final tp = TextPainter(
+      text: TextSpan(
+        text: levelText,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 9.8,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, Offset((w - tp.width) / 2, math.max(18, waterTopY - 22)));
+
+    // Crisp outer rim stroke.
+    canvas.drawRRect(
+      bodyRect,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.38)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0,
+    );
+  }
+
+  void _drawMiniFish(Canvas canvas, Offset center, double r, {required bool flip}) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    if (flip) canvas.scale(-1, 1);
+
+    final tail = Path()
+      ..moveTo(r * 0.55, 0)
+      ..lineTo(r * 1.15, -r * 0.42)
+      ..lineTo(r * 1.05, 0)
+      ..lineTo(r * 1.15, r * 0.42)
+      ..close();
+    canvas.drawPath(tail, Paint()..color = const Color(0xFFDBEAFE));
+
+    final body = Path()
+      ..moveTo(-r * 0.9, 0)
+      ..quadraticBezierTo(-r * 0.1, -r * 0.52, r * 0.65, 0)
+      ..quadraticBezierTo(-r * 0.1, r * 0.52, -r * 0.9, 0)
+      ..close();
+    canvas.drawPath(body, Paint()..color = Colors.white.withValues(alpha: 0.92));
+
+    canvas.drawCircle(
+      Offset(-r * 0.48, -r * 0.08),
+      2.0,
+      Paint()..color = OceanicColors.navy,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _TankCutawayPainter old) =>
+      old.fillRatio != fillRatio || old.levelText != levelText;
+}
+
+/// Camera viewfinder fish silhouette + horizontal glowing laser scan line.
+class FishScannerViewfinderGraphic extends StatelessWidget {
+  const FishScannerViewfinderGraphic({
+    super.key,
+    required this.scanProgress,
+    this.width = 290,
+    this.height = 178,
+  });
+
+  final double scanProgress;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      height: height,
+      child: CustomPaint(
+        painter: _FishScannerViewfinderPainter(scanProgress: scanProgress),
+      ),
+    );
+  }
+}
+
+class _FishScannerViewfinderPainter extends CustomPainter {
+  const _FishScannerViewfinderPainter({required this.scanProgress});
+
+  final double scanProgress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // Thick white outer L-brackets.
+    final cornerPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.2
+      ..strokeCap = StrokeCap.round;
+    const len = 26.0;
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, len)
+        ..lineTo(0, 0)
+        ..lineTo(len, 0),
+      cornerPaint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(w - len, 0)
+        ..lineTo(w, 0)
+        ..lineTo(w, len),
+      cornerPaint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, h - len)
+        ..lineTo(0, h)
+        ..lineTo(len, h),
+      cornerPaint,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(w - len, h)
+        ..lineTo(w, h)
+        ..lineTo(w, h - len),
+      cornerPaint,
+    );
+
+    // Inner dashed rounded bounding box.
+    final boxRect = RRect.fromRectAndRadius(
+      Rect.fromLTRB(4, 24, w - 4, h - 24),
+      const Radius.circular(14),
+    );
+    final dashPaint = Paint()
+      ..color = const Color(0xFF7DD3FC).withValues(alpha: 0.72)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    for (final metric in (Path()..addRRect(boxRect)).computeMetrics()) {
+      double d = 0;
+      while (d < metric.length) {
+        final end = math.min(d + 5, metric.length);
+        canvas.drawPath(metric.extractPath(d, end), dashPaint);
+        d += 10;
+      }
+    }
+
+    // Silhouette fish inside bounding box.
+    final cx = w / 2;
+    final cy = h / 2;
+    final bw = w * 0.76;
+    final bh = h * 0.42;
+    final fishFill = Paint()..color = const Color(0xFF93B3CB).withValues(alpha: 0.85);
+
+    // Dorsal fin.
+    final fin = Path()
+      ..moveTo(cx - bw * 0.08, cy - bh * 0.62)
+      ..quadraticBezierTo(cx + bw * 0.04, cy - bh * 0.96, cx + bw * 0.16, cy - bh * 0.62)
+      ..close();
+    canvas.drawPath(fin, fishFill);
+
+    // Tail fin.
+    final tail = Path()
+      ..moveTo(cx + bw * 0.25, cy)
+      ..lineTo(cx + bw * 0.50, cy - bh * 0.66)
+      ..lineTo(cx + bw * 0.44, cy)
+      ..lineTo(cx + bw * 0.50, cy + bh * 0.66)
+      ..close();
+    canvas.drawPath(tail, fishFill);
+
+    // Main body.
+    final body = Path()
+      ..moveTo(cx - bw * 0.48, cy)
+      ..cubicTo(
+        cx - bw * 0.26,
+        cy - bh * 0.96,
+        cx + bw * 0.12,
+        cy - bh * 0.82,
+        cx + bw * 0.32,
+        cy,
+      )
+      ..cubicTo(
+        cx + bw * 0.12,
+        cy + bh * 0.82,
+        cx - bw * 0.26,
+        cy + bh * 0.96,
+        cx - bw * 0.48,
+        cy,
+      )
+      ..close();
+    canvas.drawPath(body, fishFill);
+
+    // Gill line & eye.
+    canvas.drawArc(
+      Rect.fromCenter(center: Offset(cx - bw * 0.28, cy), width: bw * 0.16, height: bh * 0.72),
+      -math.pi * 0.34,
+      math.pi * 0.68,
+      false,
+      Paint()
+        ..color = const Color(0xFF0E2B4D).withValues(alpha: 0.45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0,
+    );
+    canvas.drawCircle(
+      Offset(cx - bw * 0.34, cy - bh * 0.10),
+      5.0,
+      Paint()..color = const Color(0xFF0E2B4D).withValues(alpha: 0.65),
+    );
+
+    // Glowing horizontal scan laser beam.
+    final beamY = 34 + (h - 68) * scanProgress.clamp(0.0, 1.0);
+    canvas.drawRect(
+      Rect.fromLTWH(4, beamY - 14, w - 8, 28),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFF60A5FA).withValues(alpha: 0.0),
+            const Color(0xFF60A5FA).withValues(alpha: 0.32),
+            const Color(0xFF60A5FA).withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromLTWH(4, beamY - 14, w - 8, 28)),
+    );
+    canvas.drawLine(
+      Offset(4, beamY),
+      Offset(w - 4, beamY),
+      Paint()
+        ..color = const Color(0xFF7DD3FC)
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _FishScannerViewfinderPainter old) =>
+      old.scanProgress != scanProgress;
+}
+
+/// Vertical 6-tank picker bottom sheet matching Figma Image 1 (`Pilih Tangki`).
+Future<int?> showTankPickerSheet({
+  required BuildContext context,
+  required int initialTank,
+}) {
+  return showModalBottomSheet<int>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) => _TankPickerSheetContent(initialTank: initialTank),
+  );
+}
+
+class _TankPickerSheetContent extends StatefulWidget {
+  const _TankPickerSheetContent({required this.initialTank});
+
+  final int initialTank;
+
+  @override
+  State<_TankPickerSheetContent> createState() => _TankPickerSheetContentState();
+}
+
+class _TankPickerSheetContentState extends State<_TankPickerSheetContent> {
+  late int _selected = widget.initialTank;
+
+  static const _items = [
+    (number: 1, pct: 0.45, subtitle: '45% terisi Â· Terisi sebagian'),
+    (number: 2, pct: 0.28, subtitle: '28% terisi Â· Terisi sebagian'),
+    (number: 3, pct: 0.15, subtitle: '15% terisi Â· Terisi sedikit'),
+    (number: 4, pct: 0.40, subtitle: '40% terisi Â· Tangki aktif'),
+    (number: 5, pct: 0.00, subtitle: '0% terisi Â· Kosong'),
+    (number: 6, pct: 0.00, subtitle: '0% terisi Â· Kosong'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        18 + MediaQuery.paddingOf(context).bottom,
+      ),
+      decoration: const BoxDecoration(
+        color: Color(0xFFF6F9FE),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 46,
+            height: 4.5,
+            decoration: BoxDecoration(
+              color: const Color(0xFFD0DCEB),
+              borderRadius: BorderRadius.circular(99),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Pilih Tangki',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: OceanicColors.navy,
+                  ),
+                ),
+              ),
+              Text(
+                'Isi saat ini',
+                style: TextStyle(
+                  fontSize: 11.2,
+                  color: OceanicColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ..._items.map((item) {
+            final active = _selected == item.number;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: InkWell(
+                onTap: () => setState(() => _selected = item.number),
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: active ? OceanicColors.primary : OceanicColors.border,
+                      width: active ? 2.0 : 1.0,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      LiquidTankIcon(
+                        fillRatio: item.pct,
+                        width: 30,
+                        height: 36,
+                        borderRadius: 7,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Tangki ${item.number}',
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w800,
+                                color: OceanicColors.textDark,
+                              ),
+                            ),
+                            Text(
+                              item.subtitle,
+                              style: const TextStyle(
+                                fontSize: 10.6,
+                                color: OceanicColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: active ? OceanicColors.primary : Colors.white,
+                          border: Border.all(
+                            color: active
+                                ? OceanicColors.primary
+                                : const Color(0xFFB6C5D8),
+                            width: 1.6,
+                          ),
+                        ),
+                        child: active
+                            ? const Icon(
+                                Icons.check_rounded,
+                                size: 15,
+                                color: Colors.white,
+                              )
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            height: 50,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(25),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1E3A8A), Color(0xFF1D6EF2)],
+              ),
+            ),
+            child: ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(_selected),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                shadowColor: Colors.transparent,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(25),
+                ),
+              ),
+              child: Text(
+                'Pilih Tangki $_selected',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Side-view illustrated vessel with 4 dotted telemetry callout pills (Image 10).
@@ -974,19 +1540,22 @@ class LiquidTankIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEmpty = fillRatio <= 0.01;
     return Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: const Color(0xFFEDF2F9),
+        color: isEmpty ? const Color(0xFFEFF3F8) : const Color(0xFFEDF2F9),
         borderRadius: BorderRadius.circular(borderRadius),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: CustomPaint(
-          painter: _LiquidTankPainter(fillRatio: fillRatio.clamp(0.08, 0.92)),
-        ),
-      ),
+      child: isEmpty
+          ? null
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(borderRadius),
+              child: CustomPaint(
+                painter: _LiquidTankPainter(fillRatio: fillRatio.clamp(0.08, 0.92)),
+              ),
+            ),
     );
   }
 }
@@ -1300,7 +1869,7 @@ class FloatingLiveMiniMap extends StatelessWidget {
   const FloatingLiveMiniMap({
     super.key,
     required this.onTap,
-    this.caption = '6,2 kn · 8 km',
+    this.caption = '6,2 kn Â· 8 km',
   });
 
   final VoidCallback onTap;
@@ -1472,3 +2041,4 @@ class _MiniMapRoutePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+

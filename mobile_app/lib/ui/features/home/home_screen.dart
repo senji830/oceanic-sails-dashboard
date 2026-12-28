@@ -954,8 +954,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            // Floating PiP live mini-map (Image 8) at bottom-left, dismissible.
-            if (!isKru && _showLivePip)
+            // Floating PiP live mini-map shown on both Nahkoda & Kru Beranda (Image 8).
+            if (_showLivePip)
               Positioned(
                 left: 16,
                 bottom: 14,

@@ -7,7 +7,7 @@ import '../../core/app_widgets.dart';
 import '../../core/oceanic_illustrations.dart';
 import '../../core/theme.dart';
 
-/// Kru main tab screen: Tangkapan (Image 14).
+/// Kru main tab screen: Tangkapan.
 class KruCatchOverviewScreen extends StatelessWidget {
   const KruCatchOverviewScreen({super.key});
 
@@ -55,7 +55,6 @@ class KruCatchOverviewScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Blue Hero Card with smooth white area line chart.
                     ClipRRect(
                       borderRadius: BorderRadius.circular(22),
                       child: Container(
@@ -152,7 +151,7 @@ class KruCatchOverviewScreen extends StatelessWidget {
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(
-                                        flex: 11,
+                                        flex: 10,
                                         child: SmoothAreaLineChart(
                                           values: const [
                                             0.20,
@@ -194,7 +193,6 @@ class KruCatchOverviewScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 18),
 
-                    // Muatan Kapal header + 4 horizontal liquid-wave tank cards.
                     const Row(
                       children: [
                         Expanded(
@@ -222,37 +220,40 @@ class KruCatchOverviewScreen extends StatelessWidget {
                       height: 138,
                       child: ListView(
                         scrollDirection: Axis.horizontal,
-                        children: const [
+                        children: [
                           _LiquidTankCard(
                             label: 'Tangki 1',
                             kgLabel: '45 kg',
-                            fillRatio: 0.52,
+                            fillRatio: 0.45,
+                            onTap: () => context.push('/tangki/1'),
                           ),
-                          SizedBox(width: 9),
+                          const SizedBox(width: 9),
                           _LiquidTankCard(
                             label: 'Tangki 2',
                             kgLabel: '28 kg',
-                            fillRatio: 0.34,
+                            fillRatio: 0.28,
+                            onTap: () => context.push('/tangki/2'),
                           ),
-                          SizedBox(width: 9),
+                          const SizedBox(width: 9),
                           _LiquidTankCard(
                             label: 'Tangki 3',
                             kgLabel: '15 kg',
-                            fillRatio: 0.20,
+                            fillRatio: 0.15,
+                            onTap: () => context.push('/tangki/3'),
                           ),
-                          SizedBox(width: 9),
+                          const SizedBox(width: 9),
                           _LiquidTankCard(
                             label: 'Tangki 4',
                             kgLabel: '40 kg',
-                            fillRatio: 0.44,
+                            fillRatio: 0.40,
                             active: true,
+                            onTap: () => context.push('/tangki/4'),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 18),
 
-                    // Riwayat Pelayaran Ini.
                     SectionHeader(
                       title: 'Riwayat Pelayaran Ini',
                       actionLabel: 'Lihat semua',
@@ -281,7 +282,8 @@ class KruCatchOverviewScreen extends StatelessWidget {
                             status: 'Terkirim',
                             time: '11.05',
                             pending: false,
-                            onTap: () => context.push('/tangki/${tanks.first.number}'),
+                            onTap: () =>
+                                context.push('/tangki/${tanks.length >= 3 ? 3 : 1}'),
                           ),
                           const Divider(height: 1, color: OceanicColors.divider),
                           _CatchHistoryRow(
@@ -297,7 +299,6 @@ class KruCatchOverviewScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 18),
 
-                    // Navy pill + Tambah Tangkapan button with left white circle +.
                     Container(
                       width: double.infinity,
                       height: 54,
@@ -403,83 +404,88 @@ class _LiquidTankCard extends StatelessWidget {
     required this.kgLabel,
     required this.fillRatio,
     this.active = false,
+    this.onTap,
   });
 
   final String label;
   final String kgLabel;
   final double fillRatio;
   final bool active;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.topCenter,
-      children: [
-        Container(
-          width: 82,
-          margin: const EdgeInsets.only(top: 8),
-          padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: active ? OceanicColors.primary : OceanicColors.border,
-              width: active ? 2.0 : 1.0,
+    return GestureDetector(
+      onTap: onTap,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          Container(
+            width: 82,
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: active ? OceanicColors.primary : OceanicColors.border,
+                width: active ? 2.0 : 1.0,
+              ),
+              boxShadow: OceanicShadows.soft,
             ),
-            boxShadow: OceanicShadows.soft,
+            child: Column(
+              children: [
+                Expanded(
+                  child: LiquidTankIcon(
+                    fillRatio: fillRatio,
+                    width: 52,
+                    height: 62,
+                    borderRadius: 12,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 10.6,
+                    fontWeight: FontWeight.w800,
+                    color: OceanicColors.textDark,
+                  ),
+                ),
+                Text(
+                  kgLabel,
+                  style: const TextStyle(
+                    fontSize: 10.2,
+                    fontWeight: FontWeight.w700,
+                    color: OceanicColors.primary,
+                  ),
+                ),
+              ],
+            ),
           ),
-          child: Column(
-            children: [
-              Expanded(
-                child: LiquidTankIcon(
-                  fillRatio: fillRatio,
-                  width: 52,
-                  height: 62,
-                  borderRadius: 12,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 10.6,
-                  fontWeight: FontWeight.w800,
-                  color: OceanicColors.textDark,
-                ),
-              ),
-              Text(
-                kgLabel,
-                style: const TextStyle(
-                  fontSize: 10.2,
-                  fontWeight: FontWeight.w700,
+          if (active)
+            Positioned(
+              top: 0,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
                   color: OceanicColors.primary,
+                  borderRadius: BorderRadius.circular(99),
                 ),
-              ),
-            ],
-          ),
-        ),
-        if (active)
-          Positioned(
-            top: 0,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: OceanicColors.primary,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: const Text(
-                'AKTIF',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 8.2,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.4,
+                child: const Text(
+                  'AKTIF',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 8.2,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.4,
+                  ),
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -574,7 +580,7 @@ class _CatchHistoryRow extends StatelessWidget {
   }
 }
 
-/// 19-tangkapan-pilih-tangki -> Updated to Figma Image 15 `Tangkapan Baru`.
+/// Tangkapan Baru (with vertical 6-tank picker sheet matching Image 1).
 class KruSelectTankScreen extends StatefulWidget {
   const KruSelectTankScreen({super.key});
 
@@ -585,93 +591,30 @@ class KruSelectTankScreen extends StatefulWidget {
 class _KruSelectTankScreenState extends State<KruSelectTankScreen> {
   int _selectedTank = 4;
 
-  void _pickTankSheet(BuildContext context) {
-    final store = AppScope.of(context);
-    showModalBottomSheet<void>(
+  static double _tankFillPct(int num) => switch (num) {
+        1 => 0.45,
+        2 => 0.28,
+        3 => 0.15,
+        4 => 0.40,
+        _ => 0.0,
+      };
+
+  static String _tankSummary(int num) {
+    final pct = (_tankFillPct(num) * 100).round();
+    final rem = 100 - pct;
+    return pct == 0
+        ? '0% terisi · Kosong'
+        : '$pct% terisi · muat sekitar $rem kg lagi';
+  }
+
+  Future<void> _openTankSheet(BuildContext context) async {
+    final chosen = await showTankPickerSheet(
       context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: OceanicColors.borderStrong,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            const Text(
-              'Pilih Tangki Penyimpanan',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: OceanicColors.navy,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: store.tanks.map((tank) {
-                final selected = _selectedTank == tank.number;
-                return GestureDetector(
-                  onTap: () {
-                    setState(() => _selectedTank = tank.number);
-                    Navigator.of(ctx).pop();
-                  },
-                  child: Container(
-                    width: (MediaQuery.sizeOf(context).width - 60) / 3,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? OceanicColors.blueSurface
-                          : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: selected
-                            ? OceanicColors.primary
-                            : OceanicColors.border,
-                        width: selected ? 2 : 1,
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          'Tangki ${tank.number}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                            color: OceanicColors.navy,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          tank.isFilled ? '${tank.netKg} kg' : 'Kosong',
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            color: OceanicColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ],
-        ),
-      ),
+      initialTank: _selectedTank,
     );
+    if (chosen != null && mounted) {
+      setState(() => _selectedTank = chosen);
+    }
   }
 
   @override
@@ -748,11 +691,9 @@ class _KruSelectTankScreenState extends State<KruSelectTankScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Blue ticket banner with side semicircle notches & dashed divider.
                       const _ActiveVoyageTicketBanner(),
                       const SizedBox(height: 16),
 
-                      // Two side-by-side locked Lokasi & Waktu cards.
                       const Row(
                         children: [
                           Expanded(
@@ -776,7 +717,6 @@ class _KruSelectTankScreenState extends State<KruSelectTankScreen> {
                       ),
                       const SizedBox(height: 18),
 
-                      // Tangki section header + auto-selected card with Ganti pill.
                       const Row(
                         children: [
                           Expanded(
@@ -803,8 +743,8 @@ class _KruSelectTankScreenState extends State<KruSelectTankScreen> {
                         padding: const EdgeInsets.all(14),
                         child: Row(
                           children: [
-                            const LiquidTankIcon(
-                              fillRatio: 0.44,
+                            LiquidTankIcon(
+                              fillRatio: _tankFillPct(_selectedTank),
                               width: 44,
                               height: 54,
                               borderRadius: 10,
@@ -830,9 +770,9 @@ class _KruSelectTankScreenState extends State<KruSelectTankScreen> {
                                       color: OceanicColors.navy,
                                     ),
                                   ),
-                                  const Text(
-                                    '40% terisi · muat sekitar 60 kg lagi',
-                                    style: TextStyle(
+                                  Text(
+                                    _tankSummary(_selectedTank),
+                                    style: const TextStyle(
                                       fontSize: 10.6,
                                       color: OceanicColors.textSecondary,
                                     ),
@@ -841,7 +781,7 @@ class _KruSelectTankScreenState extends State<KruSelectTankScreen> {
                               ),
                             ),
                             GestureDetector(
-                              onTap: () => _pickTankSheet(context),
+                              onTap: () => _openTankSheet(context),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
@@ -950,7 +890,6 @@ class _ActiveVoyageTicketBanner extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      // Dashed ticket divider line.
                       LayoutBuilder(
                         builder: (ctx, c) => Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1042,7 +981,6 @@ class _ActiveVoyageTicketBanner extends StatelessWidget {
             ),
           ),
         ),
-        // Left & right ticket cutout semicircles.
         Positioned(
           left: -10,
           bottom: 54,
@@ -1150,7 +1088,7 @@ class _LockedMetaCard extends StatelessWidget {
   }
 }
 
-/// 20-tangkapan-input (Langkah 1 dari 3) - retained for direct route.
+/// Input manual jenis & berat ikan (dipanggil dari Tambah Muatan Detail Tangki).
 class KruCatchInputScreen extends StatefulWidget {
   const KruCatchInputScreen({super.key});
 
@@ -1300,7 +1238,7 @@ class _KruCatchInputScreenState extends State<KruCatchInputScreen> {
   }
 }
 
-/// 21-tangkapan-foto-ai
+/// Pindai Tangkapan camera viewfinder matching Figma Image 2.
 class KruAiCameraScreen extends StatefulWidget {
   const KruAiCameraScreen({super.key});
 
@@ -1308,217 +1246,219 @@ class KruAiCameraScreen extends StatefulWidget {
   State<KruAiCameraScreen> createState() => _KruAiCameraScreenState();
 }
 
-class _KruAiCameraScreenState extends State<KruAiCameraScreen> {
+class _KruAiCameraScreenState extends State<KruAiCameraScreen>
+    with SingleTickerProviderStateMixin {
   bool _flashOn = false;
+  late final AnimationController _scanCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _scanCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+      value: 0.48,
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scanCtrl.stop();
+      _scanCtrl.value = 0.48;
+    } else if (!_scanCtrl.isAnimating) {
+      _scanCtrl.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scanCtrl.dispose();
+    super.dispose();
+  }
+
+  void _capture(BuildContext context) {
+    final store = AppScope.of(context);
+    store.catchDraft
+      ..hasPhoto = true
+      ..aiDetectedSpecies = 'Cakalang'
+      ..aiConfidence = 98;
+    context.push('/tangkapan-kru/hasil-ai');
+  }
 
   @override
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
+    final tankNum = store.catchDraft.tankNumber;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF0A1424),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () => context.pop(),
-                    icon: const Icon(
-                      Icons.chevron_left_rounded,
-                      color: Colors.white,
-                      size: 30,
+      backgroundColor: const Color(0xFF0A203A),
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFF0D233D),
+              Color(0xFF0E2B4D),
+              Color(0xFF08203A),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 26),
+            child: Column(
+              children: [
+                // Top Bar: X circle | Pindai Tangkapan + Tangki pill | Flash circle.
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _CamCircleBtn(
+                      icon: Icons.close_rounded,
+                      onTap: () => context.canPop()
+                          ? context.pop()
+                          : context.go('/beranda'),
                     ),
-                  ),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Pindai Ikan AI',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
+                    Expanded(
+                      child: Column(
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(top: 6),
+                            child: Text(
+                              'Pindai Tangkapan',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ),
-                        ),
-                        Text(
-                          'AI Scanner Aktif',
-                          style: TextStyle(
-                            color: Color(0xFF86EFAC),
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.inventory_2_outlined,
+                                  size: 14,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Tangki $tankNum',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11.8,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => setState(() => _flashOn = !_flashOn),
-                    icon: Icon(
-                      _flashOn
+                    _CamCircleBtn(
+                      icon: _flashOn
                           ? Icons.flash_on_rounded
-                          : Icons.flash_off_rounded,
-                      color: _flashOn ? const Color(0xFFFDE047) : Colors.white70,
-                      size: 18,
+                          : Icons.bolt_rounded,
+                      iconColor: _flashOn ? const Color(0xFFFDE047) : Colors.white,
+                      onTap: () => setState(() => _flashOn = !_flashOn),
                     ),
-                    label: Text(
-                      'Flash',
-                      style: TextStyle(
-                        color: _flashOn ? const Color(0xFFFDE047) : Colors.white,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF0E2340), Color(0xFF193C6A)],
-                    ),
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.16),
-                    ),
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Positioned(
-                        top: 16,
-                        child: OceanicPill(
-                          label: 'KAMERA · FOKUS OK',
-                          backgroundColor: Colors.black.withValues(alpha: 0.45),
-                          foregroundColor: const Color(0xFF86EFAC),
-                          dotColor: const Color(0xFF4ADE80),
-                        ),
-                      ),
-                      Container(
-                        width: 240,
-                        height: 220,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                            color: const Color(0xFF60A5FA),
-                            width: 2.5,
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.set_meal_rounded,
-                              size: 86,
-                              color: Colors.white.withValues(alpha: 0.72),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Tangki ${store.catchDraft.tankNumber} · ${store.catchDraft.species}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Positioned(
-                        bottom: 22,
-                        left: 20,
-                        right: 20,
-                        child: Column(
-                          children: [
-                            Text(
-                              'Letakkan ikan di dalam bingkai',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Pastikan cahaya cukup dan ikan terlihat jelas.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 11.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  ],
+                ),
+
+                const Spacer(flex: 2),
+                const Text(
+                  'Cahaya cukup',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              ),
-              const SizedBox(height: 22),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  TextButton.icon(
-                    onPressed: () {
-                      store.catchDraft
-                        ..hasPhoto = true
-                        ..aiDetectedSpecies = 'Cakalang'
-                        ..aiConfidence = 98;
-                      context.push('/tangkapan-kru/hasil-ai');
-                    },
-                    icon: const Icon(
-                      Icons.photo_library_outlined,
-                      color: Colors.white,
-                    ),
-                    label: const Text(
-                      'Galeri',
-                      style: TextStyle(color: Colors.white),
+                const SizedBox(height: 16),
+
+                // Viewfinder with fish silhouette + animated horizontal scan laser.
+                RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _scanCtrl,
+                    builder: (ctx, _) => FishScannerViewfinderGraphic(
+                      scanProgress: _scanCtrl.value,
+                      width: (MediaQuery.sizeOf(context).width - 64)
+                          .clamp(240.0, 320.0),
+                      height: 224,
                     ),
                   ),
-                  GestureDetector(
-                    onTap: () {
-                      store.catchDraft
-                        ..hasPhoto = true
-                        ..aiDetectedSpecies = 'Cakalang'
-                        ..aiConfidence = 98;
-                      context.push('/tangkapan-kru/hasil-ai');
-                    },
-                    child: Container(
-                      width: 72,
-                      height: 72,
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 3),
+                ),
+
+                const Spacer(flex: 4),
+
+                // Bottom controls: Galeri | double-ring shutter | Bantuan.
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    Semantics(
+                      label: 'Galeri',
+                      button: true,
+                      child: _CamCircleBtn(
+                        icon: Icons.photo_outlined,
+                        size: 46,
+                        onTap: () => _capture(context),
                       ),
+                    ),
+                    GestureDetector(
+                      onTap: () => _capture(context),
                       child: Container(
-                        decoration: const BoxDecoration(
+                        width: 78,
+                        height: 78,
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white,
+                          border: Border.all(color: Colors.white, width: 3.2),
+                        ),
+                        child: Container(
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => setState(() {}),
-                    icon: const Icon(
-                      Icons.cameraswitch_outlined,
-                      color: Colors.white,
+                    _CamCircleBtn(
+                      icon: Icons.help_outline_rounded,
+                      size: 46,
+                      onTap: () => showOceanicSnack(
+                        context,
+                        'Posisikan satu ikan di tengah kotak putus-putus dengan cahaya cukup.',
+                      ),
                     ),
-                    label: const Text(
-                      'Ganti',
-                      style: TextStyle(color: Colors.white),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                GestureDetector(
+                  onTap: () => _capture(context),
+                  child: const Text(
+                    'Ketuk untuk memindai',
+                    style: TextStyle(
+                      color: Color(0xFF93C5FD),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1526,7 +1466,38 @@ class _KruAiCameraScreenState extends State<KruAiCameraScreen> {
   }
 }
 
-/// 22-tangkapan-hasil-ai -> Updated to Figma Images 6 & 7 `Hasil Pindai AI`.
+class _CamCircleBtn extends StatelessWidget {
+  const _CamCircleBtn({
+    required this.icon,
+    required this.onTap,
+    this.size = 42,
+    this.iconColor = Colors.white,
+  });
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final double size;
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.14),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+        ),
+        child: Icon(icon, color: iconColor, size: 21),
+      ),
+    );
+  }
+}
+
+/// Hasil Pindai AI (varian scan otomatis kamera sesuai Figma Image 3).
 class KruAiResultScreen extends StatefulWidget {
   const KruAiResultScreen({super.key});
 
@@ -1536,6 +1507,33 @@ class KruAiResultScreen extends StatefulWidget {
 
 class _KruAiResultScreenState extends State<KruAiResultScreen> {
   String? _overrideSpecies;
+
+  static double _tankFillPct(int num) => switch (num) {
+        1 => 0.45,
+        2 => 0.28,
+        3 => 0.15,
+        4 => 0.40,
+        _ => 0.0,
+      };
+
+  static String _tankSummary(int num) {
+    final pct = (_tankFillPct(num) * 100).round();
+    final rem = 100 - pct;
+    return pct == 0
+        ? '0% terisi · Kosong'
+        : '$pct% terisi · muat sekitar $rem kg lagi';
+  }
+
+  Future<void> _openTankSheet(BuildContext context) async {
+    final store = AppScope.of(context);
+    final chosen = await showTankPickerSheet(
+      context: context,
+      initialTank: store.catchDraft.tankNumber,
+    );
+    if (chosen != null && mounted) {
+      setState(() => store.catchDraft.tankNumber = chosen);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1549,9 +1547,9 @@ class _KruAiResultScreenState extends State<KruAiResultScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              // Header: Back circle, Hasil Pindai AI / subtitle, Share circle right.
+              // Header: Back circle, Hasil Pindai AI / Identifikasi otomatis · 1 objek.
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
                 child: Row(
                   children: [
                     GestureDetector(
@@ -1559,8 +1557,8 @@ class _KruAiResultScreenState extends State<KruAiResultScreen> {
                           ? context.pop()
                           : context.go('/beranda'),
                       child: Container(
-                        width: 38,
-                        height: 38,
+                        width: 40,
+                        height: 40,
                         decoration: BoxDecoration(
                           color: Colors.white,
                           shape: BoxShape.circle,
@@ -1570,136 +1568,105 @@ class _KruAiResultScreenState extends State<KruAiResultScreen> {
                         child: const Icon(
                           Icons.chevron_left_rounded,
                           color: OceanicColors.navy,
-                          size: 22,
+                          size: 24,
                         ),
                       ),
                     ),
-                    Expanded(
+                    const Expanded(
                       child: Column(
                         children: [
-                          const Text(
+                          Text(
                             'Hasil Pindai AI',
                             style: TextStyle(
-                              fontSize: 17.5,
+                              fontSize: 18,
                               fontWeight: FontWeight.w800,
                               color: OceanicColors.navy,
                             ),
                           ),
                           Text(
-                            'Tangki ${draft.tankNumber} · dimasukkan manual 14.32',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 10.6,
+                            'Identifikasi otomatis · 1 objek',
+                            style: TextStyle(
+                              fontSize: 11,
                               color: OceanicColors.textSecondary,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    GestureDetector(
-                      onTap: () => showOceanicSnack(
-                        context,
-                        'Ringkasan hasil pindai AI siap dibagikan.',
-                      ),
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: OceanicColors.border),
-                          boxShadow: OceanicShadows.soft,
-                        ),
-                        child: const Icon(
-                          Icons.ios_share_rounded,
-                          color: OceanicColors.navy,
-                          size: 18,
-                        ),
-                      ),
-                    ),
+                    const SizedBox(width: 40),
                   ],
                 ),
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Blue active voyage banner with trawler graphic.
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-                          decoration: BoxDecoration(
-                            gradient: OceanicGradients.heroBlue,
-                            boxShadow: OceanicShadows.button,
-                          ),
-                          child: const Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          Icons.circle,
-                                          size: 6,
-                                          color: Color(0xFF4ADE80),
-                                        ),
-                                        SizedBox(width: 5),
-                                        Text(
-                                          'PELAYARAN AKTIF',
-                                          style: TextStyle(
-                                            color: Color(0xFFCFE0FF),
-                                            fontSize: 9.2,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 0.5,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    SizedBox(height: 5),
-                                    Text(
-                                      'KM Samudra Jaya',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 17.5,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Cilacap > Zona A',
-                                      style: TextStyle(
-                                        color: Color(0xFFDBEAFE),
-                                        fontSize: 11.2,
-                                      ),
-                                    ),
-                                    SizedBox(height: 2),
-                                    Text(
-                                      '5 Des · 05.30 · Hari ke-2 · Kru 6 orang',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: Color(0xFFBFDBFE),
-                                        fontSize: 9.4,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                      // Soft green banner: 1 ikan terdeteksi oleh AI.
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: OceanicColors.greenSoft,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: OceanicColors.greenBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 28,
+                              height: 28,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF059669),
+                                shape: BoxShape.circle,
                               ),
-                              SizedBox(width: 6),
-                              TrawlerBannerGraphic(width: 98, height: 60),
-                            ],
-                          ),
+                              child: const Icon(
+                                Icons.check_rounded,
+                                size: 17,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 11),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    '1 ikan terdeteksi oleh AI',
+                                    style: TextStyle(
+                                      fontSize: 12.8,
+                                      fontWeight: FontWeight.w800,
+                                      color: OceanicColors.greenDeep,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Keyakinan $confidence% · menunggu verifikasi kru',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 10.6,
+                                      color: OceanicColors.greenDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            OceanicPill(
+                              label: '$confidence%',
+                              backgroundColor: OceanicColors.greenBg,
+                              foregroundColor: OceanicColors.greenDark,
+                              fontSize: 10.6,
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 14),
 
-                      // Main white AI Result card.
+                      // White Fish Card with FishScanFrame + 3 soft pills.
                       OceanicCard(
                         padding: const EdgeInsets.all(14),
                         child: Column(
@@ -1707,225 +1674,176 @@ class _KruAiResultScreenState extends State<KruAiResultScreen> {
                           children: [
                             const FishScanFrame(
                               lengthLabel: '42 cm',
-                              height: 174,
+                              height: 172,
                             ),
                             const SizedBox(height: 14),
                             Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      GestureDetector(
-                                        onTap: () => _pickSpeciesSheet(context),
-                                        child: Text(
+                                  child: GestureDetector(
+                                    onTap: () => _pickSpeciesSheet(context),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
                                           selectedSpecies,
                                           style: const TextStyle(
-                                            fontSize: 20,
+                                            fontSize: 21,
                                             fontWeight: FontWeight.w800,
                                             color: OceanicColors.navy,
                                           ),
                                         ),
-                                      ),
-                                      const Text(
-                                        'Katsuwonus pelamis',
-                                        style: TextStyle(
-                                          fontSize: 11.2,
-                                          fontStyle: FontStyle.italic,
-                                          color: OceanicColors.textSecondary,
+                                        const Text(
+                                          'Katsuwonus pelamis',
+                                          style: TextStyle(
+                                            fontSize: 11.4,
+                                            fontStyle: FontStyle.italic,
+                                            color: OceanicColors.textSecondary,
+                                          ),
                                         ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const OceanicPill(
-                                  label: '1 hari di es',
-                                  backgroundColor: OceanicColors.blueSoft,
-                                  foregroundColor: OceanicColors.primary,
-                                  fontSize: 9.8,
-                                ),
-                                const SizedBox(width: 6),
-                                const OceanicPill(
-                                  label: 'Segar · A',
-                                  backgroundColor: OceanicColors.greenBg,
-                                  foregroundColor: OceanicColors.greenDark,
-                                  fontSize: 9.8,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                const Expanded(
-                                  child: Text(
-                                    'Keyakinan AI',
-                                    style: TextStyle(
-                                      fontSize: 11.2,
-                                      color: OceanicColors.textSecondary,
+                                      ],
                                     ),
                                   ),
                                 ),
-                                Text(
-                                  '$confidence%',
-                                  style: const TextStyle(
-                                    fontSize: 11.8,
-                                    fontWeight: FontWeight.w800,
-                                    color: OceanicColors.greenDark,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: OceanicColors.greenSoft,
+                                    borderRadius: BorderRadius.circular(99),
+                                    border: Border.all(
+                                      color: OceanicColors.greenBorder,
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Segar · A',
+                                    style: TextStyle(
+                                      fontSize: 11.2,
+                                      fontWeight: FontWeight.w700,
+                                      color: OceanicColors.greenDark,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 5),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(99),
-                              child: LinearProgressIndicator(
-                                value: confidence / 100,
-                                minHeight: 5.5,
-                                backgroundColor: const Color(0xFFE2E8F0),
-                                valueColor: const AlwaysStoppedAnimation<Color>(
-                                  Color(0xFF059669),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            // 3x2 clean stat grid with hairline dividers.
-                            const Row(
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 7,
+                              runSpacing: 6,
                               children: [
-                                _AiGridStat('12,4 kg', 'Berat'),
-                                _AiVDivider(),
-                                _AiGridStat('42 cm', 'Panjang'),
-                                _AiVDivider(),
-                                _AiGridStat('18 cm', 'Lingkar'),
-                              ],
-                            ),
-                            const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 10),
-                              child: Divider(
-                                height: 1,
-                                color: OceanicColors.divider,
-                              ),
-                            ),
-                            const Row(
-                              children: [
-                                _AiGridStat(
-                                  '92',
-                                  'Kesegaran',
-                                  valueColor: OceanicColors.greenDark,
-                                ),
-                                _AiVDivider(),
-                                _AiGridStat('2,5 thn', 'Umur estimasi'),
-                                _AiVDivider(),
-                                _AiGridStat('Rp 148.000', 'Harga estimasi'),
+                                _SoftTagPill('AI $confidence%'),
+                                const _SoftTagPill('Tanpa cacat'),
+                                const _SoftTagPill('Suhu 2°C'),
                               ],
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
 
-                      // SUMBER / TUJUAN Card.
+                      // Row of 4 color-accented metric cards (Image 3).
+                      const Row(
+                        children: [
+                          _AiColorMetricCard(
+                            barColor: Color(0xFF1D4ED8),
+                            value: '12,4 kg',
+                            label: 'Berat',
+                          ),
+                          SizedBox(width: 8),
+                          _AiColorMetricCard(
+                            barColor: Color(0xFF38BDF8),
+                            value: '42 cm',
+                            label: 'Panjang',
+                          ),
+                          SizedBox(width: 8),
+                          _AiColorMetricCard(
+                            barColor: Color(0xFF059669),
+                            value: '92',
+                            label: 'Kesegaran',
+                          ),
+                          SizedBox(width: 8),
+                          _AiColorMetricCard(
+                            barColor: Color(0xFFF59E0B),
+                            value: '2°C',
+                            label: 'Suhu',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+
+                      // TUJUAN PENYIMPANAN card with Ganti -> vertical 6-tank sheet.
                       OceanicCard(
                         padding: const EdgeInsets.all(14),
                         child: Row(
                           children: [
+                            LiquidTankIcon(
+                              fillRatio: _tankFillPct(draft.tankNumber),
+                              width: 40,
+                              height: 48,
+                              borderRadius: 9,
+                            ),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    children: [
-                                      const LiquidTankIcon(
-                                        fillRatio: 0.44,
-                                        width: 28,
-                                        height: 32,
-                                        borderRadius: 7,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            const Text(
-                                              'SUMBER',
-                                              style: TextStyle(
-                                                fontSize: 8.8,
-                                                fontWeight: FontWeight.w700,
-                                                color: OceanicColors.textMuted,
-                                              ),
-                                            ),
-                                            Text(
-                                              'Tangki ${draft.tankNumber} · masuk manual 14.32',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: 11.4,
-                                                fontWeight: FontWeight.w800,
-                                                color: OceanicColors.textDark,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
+                                  const Text(
+                                    'TUJUAN PENYIMPANAN',
+                                    style: TextStyle(
+                                      fontSize: 9.2,
+                                      fontWeight: FontWeight.w700,
+                                      color: OceanicColors.textMuted,
+                                      letterSpacing: 0.4,
+                                    ),
                                   ),
-                                  const SizedBox(height: 10),
-                                  const Row(
-                                    children: [
-                                      SizedBox(
-                                        width: 28,
-                                        height: 28,
-                                        child: DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            color: Color(0xFFEAF2FE),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: Icon(
-                                            Icons.language_rounded,
-                                            size: 16,
-                                            color: OceanicColors.primary,
-                                          ),
-                                        ),
-                                      ),
-                                      SizedBox(width: 10),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              'TUJUAN',
-                                              style: TextStyle(
-                                                fontSize: 8.8,
-                                                fontWeight: FontWeight.w700,
-                                                color: OceanicColors.textMuted,
-                                              ),
-                                            ),
-                                            Text(
-                                              'Web Admin · menunggu verifikasi',
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 11.4,
-                                                fontWeight: FontWeight.w800,
-                                                color: OceanicColors.textDark,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
+                                  Text(
+                                    'Tangki ${draft.tankNumber}',
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      color: OceanicColors.navy,
+                                    ),
+                                  ),
+                                  Text(
+                                    _tankSummary(draft.tankNumber),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 10.6,
+                                      color: OceanicColors.textSecondary,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
                             const SizedBox(width: 8),
-                            const OceanicPill(
-                              label: 'Siap kirim',
-                              backgroundColor: OceanicColors.greenBg,
-                              foregroundColor: OceanicColors.greenDark,
-                              fontSize: 9.8,
+                            GestureDetector(
+                              onTap: () => _openTankSheet(context),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 7,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(
+                                    color: OceanicColors.blueBorder,
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Ganti',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: OceanicColors.primary,
+                                  ),
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -1934,7 +1852,7 @@ class _KruAiResultScreenState extends State<KruAiResultScreen> {
                   ),
                 ),
               ),
-              // Bottom action buttons: Pindai Lagi | Kirim ke Admin.
+              // Bottom action row: Pindai Lagi | Simpan ke Tangki.
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
                 child: Row(
@@ -1944,18 +1862,18 @@ class _KruAiResultScreenState extends State<KruAiResultScreen> {
                       child: OceanicSecondaryButton(
                         label: 'Pindai Lagi',
                         icon: Icons.camera_alt_outlined,
-                        height: 48,
+                        height: 50,
                         onPressed: () => context.pop(),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      flex: 12,
+                      flex: 13,
                       child: OceanicPrimaryButton(
-                        label: 'Kirim ke Admin',
-                        icon: Icons.send_rounded,
+                        label: 'Simpan ke Tangki',
+                        icon: Icons.check_rounded,
                         color: OceanicColors.primary,
-                        height: 48,
+                        height: 50,
                         onPressed: () {
                           draft.species = selectedSpecies;
                           store.saveCatchDraft();
@@ -2008,54 +1926,89 @@ class _KruAiResultScreenState extends State<KruAiResultScreen> {
   }
 }
 
-class _AiGridStat extends StatelessWidget {
-  const _AiGridStat(
-    this.value,
-    this.label, {
-    this.valueColor = OceanicColors.navy,
-  });
+class _SoftTagPill extends StatelessWidget {
+  const _SoftTagPill(this.label);
 
-  final String value;
   final String label;
-  final Color valueColor;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w800,
-              color: valueColor,
-            ),
-          ),
-          const SizedBox(height: 1),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 9.8,
-              color: OceanicColors.textSecondary,
-            ),
-          ),
-        ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5FB),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 10.2,
+          fontWeight: FontWeight.w600,
+          color: OceanicColors.textBody,
+        ),
       ),
     );
   }
 }
 
-class _AiVDivider extends StatelessWidget {
-  const _AiVDivider();
+class _AiColorMetricCard extends StatelessWidget {
+  const _AiColorMetricCard({
+    required this.barColor,
+    required this.value,
+    required this.label,
+  });
+
+  final Color barColor;
+  final String value;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return Container(width: 1, height: 28, color: OceanicColors.divider);
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: OceanicColors.border),
+          boxShadow: OceanicShadows.soft,
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 24,
+              height: 3.2,
+              decoration: BoxDecoration(
+                color: barColor,
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+            const SizedBox(height: 10),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                  color: OceanicColors.navy,
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 9.6,
+                color: OceanicColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

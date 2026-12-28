@@ -96,6 +96,7 @@ void main() {
 
     expect(find.text('Agus Setiawan'), findsOneWidget);
     expect(find.text('TANGKAPAN SAYA'), findsOneWidget);
+    expect(find.text('6,2 kn · 8 km'), findsOneWidget);
     expect(find.text('Tangkapan'), findsWidgets);
     expect(find.text('Logistik'), findsWidgets);
   });
@@ -202,11 +203,16 @@ void main() {
     expect(find.text('GELOMBANG SAAT INI'), findsOneWidget);
     expect(find.text('Layak berlayar'), findsOneWidget);
 
-    // Return to Beranda -> switch to Kru -> verify Tangkapan & Tangkapan Baru & Hasil Pindai AI.
-    await tester.tap(find.byIcon(Icons.close_fullscreen_rounded).first);
+    // Switch to Bersandar mode via Layers sheet -> verify Image 9 docked card & locked SOS.
+    await tester.tap(find.byIcon(Icons.layers_outlined).first);
     await _settle(tester, 8);
+    await tester.tap(find.text('Bersandar'));
+    await _settle(tester, 8);
+    expect(find.text('Tracking nonaktif'), findsOneWidget);
+    expect(find.text('Izin menunggu persetujuan'), findsOneWidget);
+    // Navigate back to Beranda via docked bottom nav bar.
     await tester.tap(find.text('Beranda').last);
-    await tester.pump();
+    await _settle(tester, 8);
     await tester.tap(find.text('Kru'));
     await _settle(tester, 8);
     await tester.tap(find.text('Tangkapan').last);
@@ -220,14 +226,41 @@ void main() {
     expect(find.text('Tangkapan Baru'), findsOneWidget);
     expect(find.text('Pindai Ikan'), findsOneWidget);
 
+    // Open vertical 6-tank picker sheet (Image 1).
+    await tester.tap(find.text('Ganti'));
+    await _settle(tester, 8);
+    expect(find.text('Pilih Tangki'), findsOneWidget);
+    expect(find.text('Isi saat ini'), findsOneWidget);
+    expect(find.text('Pilih Tangki 4'), findsOneWidget);
+    await tester.tap(find.text('Pilih Tangki 4'));
+    await _settle(tester, 8);
+
+    // Open Pindai Tangkapan camera screen (Image 2) -> capture -> Hasil Pindai AI (Image 3).
     await tester.ensureVisible(find.text('Pindai Ikan'));
     await tester.tap(find.text('Pindai Ikan'));
     await _settle(tester, 8);
-    await tester.tap(find.text('Galeri'));
+    expect(find.text('Pindai Tangkapan'), findsOneWidget);
+    expect(find.text('Cahaya cukup'), findsOneWidget);
+    await tester.tap(find.text('Ketuk untuk memindai'));
     await _settle(tester, 8);
     expect(find.text('Hasil Pindai AI'), findsOneWidget);
-    expect(find.text('Katsuwonus pelamis'), findsOneWidget);
-    expect(find.text('Kirim ke Admin'), findsOneWidget);
+    expect(find.text('1 ikan terdeteksi oleh AI'), findsOneWidget);
+    expect(find.text('TUJUAN PENYIMPANAN'), findsOneWidget);
+    expect(find.text('Simpan ke Tangki'), findsOneWidget);
+
+    // Go back to Tangkapan -> open Detail Tangki 4 (Image 4).
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded).first);
+    await _settle(tester, 6);
+    await tester.tap(find.byIcon(Icons.close_rounded).first);
+    await _settle(tester, 6);
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded).first);
+    await _settle(tester, 6);
+    await tester.tap(find.text('Tangki 4').first);
+    await _settle(tester, 8);
+    expect(find.text('Detail Tangki'), findsOneWidget);
+    expect(find.text('Komposisi Muatan'), findsOneWidget);
+    expect(find.text('Jenis Ikan dalam Tangki'), findsOneWidget);
+    expect(find.text('Tambah Muatan'), findsOneWidget);
   });
 
   testWidgets(

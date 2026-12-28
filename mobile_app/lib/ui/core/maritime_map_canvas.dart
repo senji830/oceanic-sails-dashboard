@@ -123,7 +123,7 @@ class _MaritimeMapCanvasState extends State<MaritimeMapCanvas>
 }
 
 Offset _shipPosition(Size size, {required bool docked, required bool isOffline}) {
-  if (docked) return Offset(size.width * 0.20, size.height * 0.34);
+  if (docked) return Offset(size.width * 0.25, size.height * 0.36);
   if (isOffline) return Offset(size.width * 0.47, size.height * 0.58);
   return Offset(size.width * 0.49, size.height * 0.56);
 }
@@ -194,56 +194,61 @@ class _StaticMaritimeMapPainter extends CustomPainter {
 
     // Fishing / Wave Zones.
     final zoneBCenter = Offset(size.width * 0.24, size.height * 0.69);
-    final zoneACenter = Offset(size.width * 0.61, size.height * 0.79);
-    _drawDashedOval(
-      canvas,
-      zoneBCenter,
-      size.width * 0.17,
-      size.height * 0.082,
-      const Color(0xFF94A3B8),
-      fillAlpha: showWaveOverlay ? 0.12 : 0.05,
+    final zoneACenter = Offset(
+      size.width * (docked ? 0.57 : 0.61),
+      size.height * (docked ? 0.60 : 0.79),
     );
-    _drawText(
-      canvas,
-      showWaveOverlay ? 'ZONA B\nWaspada' : 'ZONA B',
-      zoneBCenter + Offset(0, showWaveOverlay ? 6 : 0),
-      TextStyle(
-        color: const Color(0xFFCBD5E1),
-        fontSize: showWaveOverlay ? 9.5 : 10,
-        fontWeight: FontWeight.w700,
-        height: 1.25,
-      ),
-    );
-    if (showWaveOverlay) {
-      _drawPillLabel(
+    if (!docked) {
+      _drawDashedOval(
         canvas,
-        '2,1 m',
-        zoneBCenter - const Offset(0, 30),
-        Colors.white,
-        OceanicColors.navy,
-        fontSize: 10.5,
+        zoneBCenter,
+        size.width * 0.17,
+        size.height * 0.082,
+        const Color(0xFF94A3B8),
+        fillAlpha: showWaveOverlay ? 0.12 : 0.05,
       );
+      _drawText(
+        canvas,
+        showWaveOverlay ? 'ZONA B\nWaspada' : 'ZONA B',
+        zoneBCenter + Offset(0, showWaveOverlay ? 6 : 0),
+        TextStyle(
+          color: const Color(0xFFCBD5E1),
+          fontSize: showWaveOverlay ? 9.5 : 10,
+          fontWeight: FontWeight.w700,
+          height: 1.25,
+        ),
+      );
+      if (showWaveOverlay) {
+        _drawPillLabel(
+          canvas,
+          '2,1 m',
+          zoneBCenter - const Offset(0, 30),
+          Colors.white,
+          OceanicColors.navy,
+          fontSize: 10.5,
+        );
+      }
     }
 
     _drawDashedOval(
       canvas,
       zoneACenter,
-      size.width * 0.21,
-      size.height * 0.11,
+      size.width * 0.20,
+      size.height * (docked ? 0.08 : 0.11),
       const Color(0xFF60A5FA),
-      fillAlpha: 0.16,
+      fillAlpha: 0.14,
     );
     _drawText(
       canvas,
       'ZONA A',
-      zoneACenter + const Offset(0, 14),
+      zoneACenter + Offset(0, docked ? 0 : 14),
       const TextStyle(
         color: Color(0xFF7DD3FC),
         fontSize: 10,
         fontWeight: FontWeight.w700,
       ),
     );
-    if (showWaveOverlay) {
+    if (showWaveOverlay && !docked) {
       _drawPillLabel(
         canvas,
         '1,0 m',
@@ -251,6 +256,35 @@ class _StaticMaritimeMapPainter extends CustomPainter {
         Colors.white,
         OceanicColors.navy,
         fontSize: 10.5,
+      );
+    }
+
+    // Secondary buoy MA-01 visible in docked mode (Image 9).
+    if (docked) {
+      final ma01 = Offset(size.width * 0.35, size.height * 0.70);
+      canvas.drawCircle(ma01, 15, Paint()..color = const Color(0xFF1E3A8A));
+      canvas.drawCircle(
+        ma01,
+        15,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0,
+      );
+      final tp = Paint()
+        ..color = Colors.white
+        ..strokeWidth = 1.8
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(Offset(ma01.dx, ma01.dy - 5), Offset(ma01.dx - 4, ma01.dy + 6), tp);
+      canvas.drawLine(Offset(ma01.dx, ma01.dy - 5), Offset(ma01.dx + 4, ma01.dy + 6), tp);
+      canvas.drawLine(Offset(ma01.dx - 5, ma01.dy + 6), Offset(ma01.dx + 5, ma01.dy + 6), tp);
+      _drawPillLabel(
+        canvas,
+        'MA-01',
+        Offset(ma01.dx, ma01.dy + 26),
+        Colors.white,
+        OceanicColors.navy,
+        fontSize: 9.8,
       );
     }
 
@@ -453,7 +487,9 @@ class _StaticMaritimeMapPainter extends CustomPainter {
     // Main vessel marker (KM Samudra Jaya) with heading rotation.
     canvas.save();
     canvas.translate(shipPos.dx, shipPos.dy);
-    canvas.rotate(docked ? 0 : 2.95);
+    canvas.rotate(docked ? 0.42 : 2.95);
+    final shipScale = docked ? 1.38 : 1.0;
+    canvas.scale(shipScale, shipScale);
     final shipPath = Path()
       ..moveTo(0, -19)
       ..cubicTo(9, -8, 10, 8, 7, 17)
@@ -466,7 +502,7 @@ class _StaticMaritimeMapPainter extends CustomPainter {
       Paint()
         ..color = OceanicColors.navyDeep
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0,
+        ..strokeWidth = 1.9,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
@@ -476,6 +512,17 @@ class _StaticMaritimeMapPainter extends CustomPainter {
       Paint()..color = OceanicColors.navy,
     );
     canvas.restore();
+
+    if (docked) {
+      _drawPillLabel(
+        canvas,
+        '• Bersandar',
+        Offset(shipPos.dx, shipPos.dy + 42),
+        Colors.white,
+        OceanicColors.navy,
+        fontSize: 10.2,
+      );
+    }
   }
 
   void _drawDashedOval(
